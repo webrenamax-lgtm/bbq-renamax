@@ -95,6 +95,14 @@ const SCHEMA = {
   }},
   extras: { label: 'Додатки', type: 'list', fields: {
     title: { label: 'Назва (квас, лаваш...)', type: 'text' }
+  }},
+  dish_of_day: { label: 'Страва дня (якщо видалити всі — блок зникне з сайту)', type: 'list', fields: {
+    title: { label: 'Страва', type: 'text' }
+  }},
+  discount: { label: 'Знижка (примітка під меню)', type: 'group', fields: {
+    enabled: { label: 'Показувати на сайті', type: 'checkbox' },
+    percent: { label: 'Розмір (напр. «10%»)', type: 'text' },
+    who:     { label: 'Кому (напр. «іменинникам та військовим ЗСУ»)', type: 'text' }
   }}
 };
 
