@@ -1,6 +1,7 @@
 /* order.js — онлайн-замовлення BBQ Renamax.
  * «+» у меню → кошик → форма → POST на релей (Cloudflare Worker, папка worker/) → Telegram власнику.
- * Налаштування: content.json → "order": { enabled, days_ahead, endpoint, note, step_kg }, "delivery", "vacuum".
+ * Налаштування: content.json → "order": { enabled, days_ahead, endpoint, note, step_kg }, "delivery", "vacuum",
+ * "extras" (додатки з варіантами — лише у формі). Одиниця страви (кг/шт) — з ціни в меню, її задають в адмінці.
  * Працює, коли enabled = true і задано endpoint. Тест без відправки: відкрийте сайт з ?demo в адресі. */
 (() => {
   'use strict';
@@ -54,8 +55,9 @@
   const fee = () => (getMode() === 'delivery' ? deliveryPrice() : 0);
   const saved = ls.get(KEY_CART) || {};
   let cart = saved.items && typeof saved.items === 'object' ? saved.items : {};      // назва → { qty, unit, price }
-  let extras = saved.extras && typeof saved.extras === 'object' ? saved.extras : {}; // назва → кількість
-  const save = () => ls.set(KEY_CART, { items: cart, extras });
+  let extras = saved.extras && typeof saved.extras === 'object' ? saved.extras : {}; // «Соус гострий» → кількість
+  let notes = saved.notes && typeof saved.notes === 'object' ? saved.notes : {};    // «Соус інший» → уточнення
+  const save = () => ls.set(KEY_CART, { items: cart, extras, notes });
   const step = (u) => (u === 'шт' ? 1 : +cfg.step_kg > 0 ? +cfg.step_kg : 0.5);
   const total = () =>
     Object.values(cart).reduce((s, it) => s + (it.price || 0) * it.qty, 0) +
@@ -66,7 +68,16 @@
     const p = ($('.price', row) || {}).textContent || '';
     return { title: (($('h3', row) || {}).textContent || '').trim(), price: priceOf(p), unit: unitOf(p) };
   };
-  const extraTitles = () => $$('#menu [data-list="extras"] .chip').map((el) => el.textContent.trim()).filter(Boolean);
+  // додатки — лише у формі: content.json → extras: [{ title, options: ["лагідний", "гострий", "інший"] }]
+  const extraDefs = () => ((C && Array.isArray(C.extras)) ? C.extras : [])
+    .filter((x) => x && String(x.title || '').trim())
+    .map((x) => ({
+      title: String(x.title).trim(),
+      options: (Array.isArray(x.options) ? x.options : []).map((o) => String(o || '').trim()).filter(Boolean),
+    }));
+  const extraKey = (title, opt) => (opt ? `${title} ${opt}` : title);
+  const isOther = (opt) => /^інш/i.test(opt || '');
+  const extraKeys = () => extraDefs().flatMap((x) => (x.options.length ? x.options.map((o) => extraKey(x.title, o)) : [x.title]));
 
   /* ---------- рендер ---------- */
   function control(kind, title, q, label) {
@@ -96,22 +107,40 @@
     $('#cb-sum').textContent = s ? `≈ ${money(s)} грн` : '';
   }
 
+  function extraRow(key, label, nested) {
+    const q = extras[key] || 0;
+    const p = grn(key);
+    const sum = q && p ? `≈ ${money(p * q)} грн` : '';
+    const ctl = control('extra', key, q, q + '\u00a0шт');
+    return nested
+      ? `<li><span>${esc(label)}${sum ? ` <small>· ${sum}</small>` : ''}</span>${ctl}</li>`
+      : `<li><div class="od-it"><b>${esc(label)}</b>${sum ? `<small>${sum}</small>` : ''}</div>${ctl}</li>`;
+  }
+
   function renderDialog() {
     const titles = Object.keys(cart);
     $('#od-items').innerHTML = titles.length
       ? titles.map((t) => {
           const it = cart[t];
           const sub = it.price ? `${money(it.price)} грн/${it.unit} · ≈ ${money(it.price * it.qty)} грн` : 'ціну уточнимо';
-          return `<li><div class="od-it"><b>${esc(t)}</b><small>${sub}</small></div>${control('item', t, it.qty, qtyText(it.qty, it.unit))}</li>`;
+          // «за шт» (рулька, курка…) — штуки різні за вагою, тож ціна орієнтовна
+          const note = it.unit === 'шт' && it.price ? '<small class="od-w">Ціна орієнтовна — точну назвемо після зважування</small>' : '';
+          return `<li><div class="od-it"><b>${esc(t)}</b><small>${sub}</small>${note}</div>${control('item', t, it.qty, qtyText(it.qty, it.unit))}</li>`;
         }).join('')
       : '<li class="od-empty">Кошик порожній — <a href="#menu" data-close>оберіть страви в меню</a>.</li>';
-    const ex = extraTitles();
-    $('#od-extras-wrap').hidden = !ex.length;
-    $('#od-extras').innerHTML = ex.map((t) => {
-      const q = extras[t] || 0;
-      const p = grn(t);
-      const sub = q && p ? `<small>≈ ${money(p * q)} грн</small>` : '';
-      return `<li><div class="od-it"><b>${esc(t)}</b>${sub}</div>${control('extra', t, q, q + ' шт')}</li>`;
+    const defs = extraDefs();
+    $('#od-extras-wrap').hidden = !defs.length;
+    $('#od-extras').innerHTML = defs.map((x) => {
+      if (!x.options.length) return extraRow(x.title, x.title);
+      return `<li class="od-grp"><b>${esc(x.title)}</b><ul class="od-sub">` + x.options.map((o) => {
+        const k = extraKey(x.title, o);
+        let html = extraRow(k, o, true);
+        if (isOther(o) && extras[k]) {
+          html += `<li class="od-other-row"><input class="od-input od-other" data-note="${esc(k)}" value="${esc(notes[k] || '')}" maxlength="40"` +
+            ` placeholder="${esc(x.title)}: який саме?" aria-label="${esc(x.title)}: який саме?"></li>`;
+        }
+        return html;
+      }).join('') + '</ul></li>';
     }).join('');
     $('#od-fee-row').hidden = !fee();
     $('#od-fee').textContent = `${money(fee())} грн`;
@@ -128,7 +157,7 @@
     $('#od-addr-wrap').hidden = !isDel;
     $('#od-mode-hint').textContent = isDel
       ? `Доставка ${dcfg.area || 'по місту'}${p ? ` — ${money(p)} грн` : ''}. Привеземо гарячим.`
-      : 'Передзамовлення: приготуємо до вашого приїзду — заберете гарячим без очікування.';
+      : 'Передзамовлення: приготуємо до вашого приїзду — замовлення чекатиме на вас гарячим.';
     $('#od-when-legend').textContent = isDel ? 'Коли доставити?' : 'Коли заберете?';
   }
 
@@ -353,7 +382,10 @@
   function payload() {
     return {
       items: Object.entries(cart).map(([title, it]) => ({ title, qty: it.qty, unit: it.unit, price: it.price || 0 })),
-      extras: Object.entries(extras).map(([title, qty]) => ({ title, qty, price: grn(title) })),
+      extras: Object.entries(extras).map(([key, qty]) => {
+        const n = String(notes[key] || '').trim();
+        return { title: (n ? `${key}: ${n}` : key).slice(0, 80), qty, price: grn(key) };
+      }),
       mode: getMode(),
       address: getMode() === 'delivery' ? $('#od-addr').value.trim() : '',
       delivery_price: fee(),
@@ -370,6 +402,10 @@
   const telLink = () => {
     const c = (C && C.contacts) || {};
     return `<a href="tel:${esc(c.phone || '+380686427777')}">${esc(c.phone_display || '068 642 77 77')}</a>`;
+  };
+  const tgLink = () => {
+    const u = String((((C && C.contacts) || {}).telegram) || '');
+    return /^https:\/\/t\.me\/\S+$/i.test(u) ? ` або <a href="${esc(u)}" target="_blank" rel="noopener">напишіть у Telegram</a>` : '';
   };
 
   function showErr(html, field) {
@@ -438,13 +474,14 @@
       return showErr(esc(m), f);
     }
     const m = (res && SERVER_ERR[res.error]) || 'Не вдалося надіслати замовлення.';
-    showErr(`${esc(m)} Або подзвоніть — приймемо по телефону: ${telLink()}`);
+    showErr(`${esc(m)} Або подзвоніть — приймемо по телефону: ${telLink()}${tgLink()}.`);
   }
 
   function success(id, data) {
     ls.set(KEY_ME, { name: data.name, phone: data.phone, address: data.address || (ls.get(KEY_ME) || {}).address || '' });
     cart = {};
     extras = {};
+    notes = {};
     save();
     renderRows();
     renderBar();
@@ -541,6 +578,13 @@
     });
     $('#od-day').addEventListener('change', buildTimes);
     wirePhone();
+    // уточнення до варіанта «інший» (соус тощо)
+    $('#od-extras').addEventListener('input', (e) => {
+      const n = e.target.closest('[data-note]');
+      if (!n) return;
+      notes[n.dataset.note] = n.value.slice(0, 40);
+      save();
+    });
     // помилка внизу зникає, щойно людина почала виправляти поле, про яке вона
     form.addEventListener('input', (e) => {
       const f = $('#od-err').dataset.field;
@@ -561,8 +605,8 @@
     document.body.classList.add('ordering');
     $$('[data-order-text]').forEach((el) => { el.textContent = el.dataset.orderText; });
 
-    // години роботи: order.hours («10:00-19:00») або перший робочий рядок графіка
-    const firstOpen = ((C && C.hours) || []).find((h) => !h.closed);
+    // години роботи: order.hours («10:00-19:00») або перший рядок графіка з часом (не «Вихідний»)
+    const firstOpen = ((C && C.hours) || []).find((h) => h && !h.closed && /\d{1,2}[:.]\d{2}/.test(String(h.time || '')));
     const times = Array.from(String(cfg.hours || (firstOpen && firstOpen.time) || '').matchAll(/(\d{1,2})[:.](\d{2})/g), (m) => +m[1] * 60 + +m[2]);
     if (times.length >= 2 && times[1] > times[0]) shop = { open: times[0], close: times[1] };
 
@@ -574,8 +618,9 @@
       if (!live[t] || !(it && it.qty > 0)) delete cart[t];
       else { it.price = live[t].price; it.unit = live[t].unit; }
     });
-    const ex = new Set(extraTitles());
+    const ex = new Set(extraKeys());
     Object.keys(extras).forEach((t) => { if (!ex.has(t) || !(extras[t] > 0)) delete extras[t]; });
+    Object.keys(notes).forEach((t) => { if (!ex.has(t)) delete notes[t]; });
     save();
 
     $('#od-demo').hidden = !DEMO;

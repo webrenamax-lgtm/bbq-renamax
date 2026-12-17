@@ -6,205 +6,752 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Адмінка — BBQ Renamax</title>
 <style>
-  :root{--ink:#241d18;--soft:#7a6f63;--line:#e5dccd;--acc:#c9680a;--ok:#1a7a2e;--err:#b0342b;--bg:#f6f1e8}
+  :root{--bg:#f5f1ea;--card:#fff;--ink:#1f1a16;--soft:#6b6158;--line:#e2d9cc;--field:#cfc4b5;
+    --acc:#c2410c;--acc-2:#9a3412;--acc-soft:#fdeadf;--ok:#1f7a35;--ok-soft:#e5f3e8;--err:#b3261e;--err-soft:#fbe9e7;--warn:#8a5300}
   *{box-sizing:border-box}
-  body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);margin:0;line-height:1.5}
-  .wrap{max-width:720px;margin:0 auto;padding:24px 16px 110px}
-  h1{font-size:22px;margin:0 0 4px}
-  .sub{color:var(--soft);font-size:14px;margin-bottom:20px}
-  .howto{background:#fff;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:14px 16px;font-size:14px;margin-bottom:24px}
-  .howto b{display:block;margin-bottom:6px}
-  .howto ol{margin:0 0 0 18px;padding:0}
-  fieldset{border:1px solid var(--line);background:#fff;border-radius:10px;padding:18px;margin:0 0 20px}
-  legend{font-weight:700;padding:0 6px}
-  label{display:block;font-size:13px;color:var(--soft);margin:12px 0 4px}
-  label.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);margin:12px 0}
-  input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;font:inherit}
-  textarea{min-height:70px}
-  input:focus,textarea:focus,button:focus{outline:3px solid #f3cf9f;outline-offset:1px}
-  .row{border:1px dashed var(--line);border-radius:8px;padding:4px 14px 14px;margin-top:14px;position:relative}
-  .row .del{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--err);cursor:pointer;font-size:13px}
-  .add{background:none;border:1px solid var(--acc);color:var(--acc);border-radius:6px;padding:8px 14px;margin-top:14px;cursor:pointer;font:inherit}
-  .savebar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
-  .save{background:var(--acc);color:#fff;border:none;border-radius:8px;padding:13px 34px;font:inherit;font-weight:700;cursor:pointer;font-size:15px}
-  .msg{padding:12px;border-radius:6px;margin-bottom:16px;display:none}
-  .msg.ok{display:block;background:#e6f4ea;color:var(--ok)}
-  .msg.err{display:block;background:#fbeaea;color:var(--err)}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  [hidden]{display:none!important}
+  button,input,select,textarea{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid #f59e6b;outline-offset:2px}
+
+  .top{background:#1a1512;color:#fff}
+  .top-in{max-width:760px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand b{font-size:17px}
+  .brand span{display:block;font-size:12px;color:#c9b8a6}
+  .top-act{display:flex;gap:18px;align-items:center;font-size:15px}
+  .top-act a,.top-act button{color:#ffb38a;text-decoration:none;background:none;border:0;padding:6px 0;cursor:pointer}
+
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 150px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 20px}
+  .login{max-width:400px;margin:7vh auto 0}
+  .login h1{margin:0 0 6px;font-size:24px}
+  .center{text-align:center;color:var(--soft);padding:48px 0}
+  .hint{color:var(--soft);font-size:14px;margin:0 0 14px}
+  .intro{margin:0 0 14px;color:var(--soft);font-size:15px}
+
+  label{display:block;font-size:13.5px;font-weight:600;color:var(--soft);margin:0 0 5px}
+  input:not([type=checkbox]),select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--field);border-radius:8px;background:#fff}
+  select{padding-right:30px}
+  textarea{min-height:76px;resize:vertical}
+  input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:2px solid #f9c9ad;outline-offset:0}
+  input[disabled]{background:#f3efe9;color:#a39789}
+  [aria-invalid=true]{border-color:var(--err)!important;box-shadow:0 0 0 2px var(--err-soft)}
+
+  .pw{display:flex;gap:8px}
+  .pw button{flex:none;border:1px solid var(--field);background:#fff;border-radius:8px;padding:0 12px;cursor:pointer;font-size:14px}
+  .primary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+  .primary:hover{background:var(--acc-2)}
+  .primary:disabled{background:#d8cfc4;color:#7d7266;cursor:not-allowed}
+  .login .primary{width:100%;margin-top:16px}
+  .ghost{min-height:46px;padding:0 16px;border:1px solid var(--field);border-radius:10px;background:#fff;cursor:pointer}
+  .link{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;padding:4px 0;font-weight:600}
+  .msg{margin:14px 0 0;padding:12px 14px;border-radius:10px;font-size:15px}
+  .err{background:var(--err-soft);color:var(--err)}
+  .ok{background:var(--ok-soft);color:var(--ok)}
+
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden}
+  .sec summary{list-style:none;display:flex;align-items:center;gap:10px;padding:16px 18px;cursor:pointer;font-weight:700;font-size:17px;user-select:none}
+  .sec summary::-webkit-details-marker{display:none}
+  .sec summary::after{content:"";margin-left:auto;flex:none;width:9px;height:9px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+  .sec[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+  .sec[open] summary{border-bottom:1px solid var(--line)}
+  .count,.off{font-size:12.5px;font-weight:600;color:var(--soft);background:#f1ebe3;border-radius:999px;padding:1px 9px}
+  .sec-b{padding:16px 18px 18px}
+  .field{margin:0 0 14px}
+  .field small{display:block;margin-top:5px;color:var(--soft);font-size:13px}
+  .check{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:15.5px;font-weight:600;color:var(--ink);cursor:pointer;min-height:36px}
+  .check input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}
+
+  .rows{list-style:none;margin:0;padding:0}
+  .row{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .row:first-child{padding-top:0}
+  .row-f{flex:1;min-width:0;display:grid;gap:8px 10px;grid-template-columns:1fr}
+  .rows-services .row-f{grid-template-columns:1fr 220px}
+  .rows-hours .row-f{grid-template-columns:1fr 1fr}
+  .row .field,.row .check{margin:0}
+  .row .field > label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .row-t{display:flex;gap:4px;flex:none}
+  .ic{width:40px;height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:16px;color:var(--soft);padding:0}
+  .ic:disabled{opacity:.35;cursor:default}
+  .ic.del{color:var(--err)}
+  .price-in{display:grid;grid-template-columns:1fr 108px;gap:6px}
+  .rows-extras .row-f{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+  .hint-list{margin:0 0 14px;padding-left:18px;color:var(--soft);font-size:14px}
+  .hint-list li{margin:3px 0}
+  .ph-cell{position:relative;flex:none;width:62px;height:62px}
+  .ph-add,.ph-img{display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;height:62px;padding:0;border-radius:10px;cursor:pointer;overflow:hidden}
+  .ph-add{border:1.5px dashed var(--field);background:#faf7f2;color:var(--soft);font-size:12.5px;font-weight:600;line-height:1.15}
+  .ph-add b{font-size:21px;line-height:1;color:var(--acc)}
+  .ph-add:hover{border-color:var(--acc);color:var(--acc-2)}
+  .ph-img{border:1px solid var(--line);background:#efe9e1}
+  .ph-img img{display:block;width:100%;height:100%;object-fit:cover}
+  .ph-del{position:absolute;top:-8px;right:-8px;width:26px;height:26px;padding:0;border:2px solid #fff;border-radius:50%;background:#2b2420;color:#fff;font-size:15px;line-height:1;cursor:pointer}
+  .ph-cell.is-up img{opacity:.4}
+  .ph-wait{position:absolute;inset:0;display:grid;place-items:center}
+  .ph-wait::after{content:"";width:24px;height:24px;border:3px solid var(--acc);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.ph-wait::after{animation:none;border-right-color:var(--acc);opacity:.6}}
+  .add{margin-top:14px;min-height:44px;padding:0 16px;border:1.5px dashed var(--acc);border-radius:10px;background:var(--acc-soft);color:var(--acc-2);font-weight:700;cursor:pointer}
+  .foot{text-align:center;margin-top:22px;font-size:14px}
+
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+  .bar-msg{max-width:760px;margin:10px auto 0;padding:10px 14px;border-radius:10px;font-size:14.5px;width:calc(100% - 32px)}
+  .savebar-in{max-width:760px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
+  #status{flex:1;font-size:14px;color:var(--soft)}
+  #status.warn{color:var(--warn);font-weight:600}
+  #status.ok{color:var(--ok);font-weight:600;background:none}
+
+  @media(max-width:600px){
+    .rows-services .row-f,.rows-extras .row-f,.rows-hours .row-f{grid-template-columns:1fr}
+    .rows-services .row-t,.rows-hours .row-t{flex-direction:column}
+    .rows-services .ic,.rows-hours .ic{height:30px}
+    .savebar-in{flex-wrap:wrap}
+    #status{flex-basis:100%}
+    #save{flex:1}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Редагування сайту</h1>
-  <p class="sub">BBQ Renamax · змініть поля та натисніть «Зберегти»</p>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><b>BBQ Renamax</b><span>адмінка сайту</span></div>
+    <div class="top-act"><a href="./" target="_blank" rel="noopener">Сайт ↗</a><button type="button" id="logout" hidden>Вийти</button></div>
+  </div>
+</header>
 
-  <div class="howto">
-    <b>Як оновити сайт (3 кроки):</b>
-    <ol>
-      <li>Змініть потрібні поля нижче й натисніть «Зберегти» — скачається файл <code>content.json</code>.</li>
-      <li>Зайдіть у панель хостингу, знайдіть папку сайту.</li>
-      <li>Замініть там старий <code>content.json</code> на скачаний. Готово — оновіть сайт і перевірте.</li>
-    </ol>
+<main class="wrap">
+  <p class="center" id="loading">Завантаження…</p>
+
+  <form class="card login" id="login" hidden novalidate>
+    <h1>Вхід</h1>
+    <p class="hint">Тут змінюються меню, ціни, графік і тексти сайту.</p>
+    <label for="pw">Пароль</label>
+    <div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="pw-eye" aria-pressed="false">Показати</button></div>
+    <button type="submit" class="primary" id="login-btn">Увійти</button>
+    <p class="msg err" id="login-msg" role="alert" hidden></p>
+  </form>
+
+  <div id="editor" hidden>
+    <p class="intro">Змініть потрібне й натисніть <b>«Зберегти на сайт»</b> внизу. Зміни з’являться на сайті за 1–2 хвилини.</p>
+    <div id="sections"></div>
+    <p class="foot"><button type="button" class="link" id="backup">Скачати резервну копію</button></p>
   </div>
 
-  <div class="msg" id="msg"></div>
-  <form id="f"></form>
-</div>
+  <div class="card" id="fatal" hidden>
+    <p class="msg err" id="fatal-msg" role="alert"></p>
+    <p><button type="button" class="primary" id="retry">Спробувати ще раз</button></p>
+  </div>
+</main>
 
-<div class="savebar">
-  <button class="save" type="button" id="saveBtn">Зберегти (скачати content.json)</button>
+<input type="file" id="ph-file" accept="image/*" hidden>
+
+<div class="savebar" id="savebar" hidden>
+  <div class="bar-msg" id="msg" role="alert" hidden></div>
+  <div class="savebar-in">
+    <span id="status" aria-live="polite">Змін немає</span>
+    <button type="button" class="ghost" id="discard" hidden>Скасувати</button>
+    <button type="button" class="primary" id="save" disabled>Зберегти на сайт</button>
+  </div>
 </div>
 
 <script>
-const SCHEMA = {
-  business: { label: 'Про заклад', type: 'group', fields: {
-    name:    { label: 'Назва', type: 'text' },
-    tagline: { label: 'Слоган', type: 'text' },
-    about:   { label: 'Короткий опис (на головному екрані)', type: 'textarea' }
-  }},
-  announcement: { label: 'Оголошення (банер угорі сайту)', type: 'group', fields: {
-    enabled: { label: 'Показувати банер', type: 'checkbox' },
-    text:    { label: 'Текст (напр. «Сьогодні працюємо до 17:00»)', type: 'text' }
-  }},
-  delivery: { label: 'Доставка', type: 'group', fields: {
-    enabled: { label: 'Є доставка (зніміть галочку — зникне з сайту й форми замовлення)', type: 'checkbox' },
-    area:    { label: 'Де доставляємо (напр. «по місту», «по Рівному»)', type: 'text' },
-    price:   { label: 'Вартість доставки (напр. «200 грн»)', type: 'text' }
-  }},
-  vacuum: { label: 'Вакуумна упаковка', type: 'group', fields: {
-    enabled: { label: 'Пропонувати (зніміть галочку — зникне з сайту й форми замовлення)', type: 'checkbox' },
-    text:    { label: 'Текст на сайті (вгорі, під графіком)', type: 'text' },
-    note:    { label: 'Примітка біля галочки «У вакуумі» (телефон додається автоматично)', type: 'text' }
-  }},
-  order: { label: 'Онлайн-замовлення', type: 'group', fields: {
-    enabled:  { label: 'Приймати замовлення на сайті (зніміть галочку, щоб тимчасово вимкнути)', type: 'checkbox' },
-    days_ahead: { label: 'На скільки днів наперед можна замовити (напр. 14)', type: 'text' },
-    note:     { label: 'Примітка у формі замовлення', type: 'textarea' },
-    endpoint: { label: 'Адреса сервера замовлень — налаштовує розробник, не змінюйте', type: 'text' }
-  }},
-  contacts: { label: 'Контакти', type: 'group', fields: {
-    phone:         { label: 'Телефон для дзвінка (формат +380686427777)', type: 'text' },
-    phone_display: { label: 'Телефон як показувати (напр. 068 642 77 77)', type: 'text' },
-    address:       { label: 'Адреса', type: 'text' },
-    maps_url:      { label: 'Посилання на Google Карти', type: 'text' },
-    tiktok:        { label: 'Посилання на TikTok', type: 'text' },
-    tiktok_handle: { label: 'TikTok нік (напр. @bbq.renamax)', type: 'text' }
-  }},
-  hours: { label: 'Графік роботи', type: 'list', fields: {
-    days:   { label: 'Дні', type: 'text' },
-    time:   { label: 'Години (або «Вихідний»)', type: 'text' },
-    closed: { label: 'Це вихідний', type: 'checkbox' }
-  }},
-  services: { label: 'Меню', type: 'list', fields: {
-    title: { label: 'Страва', type: 'text' },
-    text:  { label: 'Опис (на сайті зараз не показується)', type: 'textarea' },
-    price: { label: 'Ціна (напр. «650 грн/кг», можна лишити порожнім)', type: 'text' }
-  }},
-  extras: { label: 'Додатки', type: 'list', fields: {
-    title: { label: 'Назва (квас, лаваш...)', type: 'text' }
-  }},
-  dish_of_day: { label: 'Страва дня (якщо видалити всі — блок зникне з сайту)', type: 'list', fields: {
-    title: { label: 'Страва', type: 'text' }
-  }},
-  discount: { label: 'Знижка (примітка під меню)', type: 'group', fields: {
-    enabled: { label: 'Показувати на сайті', type: 'checkbox' },
-    percent: { label: 'Розмір (напр. «10%»)', type: 'text' },
-    who:     { label: 'Кому (напр. «іменинникам та військовим ЗСУ»)', type: 'text' }
-  }}
-};
+/* Адмінка BBQ Renamax: вхід за паролем, редагування в формі, збереження прямо на сайт
+ * через воркер (worker/order-relay.js → /admin/…), який записує content.json у GitHub.
+ * Поля, яких немає у формі, зберігаються як були. */
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
 
-let content = {};
-const form = document.getElementById('f');
-const msg = document.getElementById('msg');
+  const KEY = 'bbq_admin_token';
+  let memToken = null; // якщо браузер не дає localStorage (приватний режим)
+  const token = {
+    get() { try { return localStorage.getItem(KEY) || memToken; } catch (e) { return memToken; } },
+    set(v) { memToken = v; try { localStorage.setItem(KEY, v); } catch (e) { /* лишається в пам'яті */ } },
+    clear() { memToken = null; try { localStorage.removeItem(KEY); } catch (e) { /* немає сховища */ } },
+  };
 
-function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+  const SECTIONS = [
+    { key: 'services', title: 'Меню і ціни', list: true, photo: true, add: 'Додати страву', item: { title: '', text: '', price: '' },
+      hint: [
+        '«за кг» — клієнт обирає вагу (крок 0,5 кг).',
+        '«за шт» — клієнт обирає кількість штук, а у формі замовлення бачить: «Ціна орієнтовна — точну назвемо після зважування».',
+        '«без ціни» — ціну уточните по телефону.',
+        'Фото страви — кнопка «+ фото» ліворуч від назви.',
+      ],
+      fields: [{ k: 'title', label: 'Назва страви', ph: 'Назва страви' }, { k: 'price', label: 'Ціна', type: 'price' }] },
+    { key: 'dish_of_day', title: 'Страва дня', list: true, add: 'Додати страву', item: { title: '' },
+      hint: 'Видаліть усі страви — і блок зникне з сайту.', fields: [{ k: 'title', label: 'Страва', ph: 'Напр. Бограч' }] },
+    { key: 'announcement', title: 'Оголошення вгорі сайту', fields: [
+      { k: 'enabled', label: 'Показувати оголошення', type: 'check' },
+      { k: 'text', label: 'Текст', ph: 'Напр. 31.12 працюємо до 15:00' }] },
+    { key: 'hours', title: 'Графік роботи', list: true, add: 'Додати рядок', item: { days: '', time: '' },
+      hint: 'Час пишіть як «11:00 – 19:30», вихідний — словом «Вихідний». Перший рядок видно вгорі сайту, а за першим рядком із часом сайт пропонує час у замовленні.',
+      fields: [{ k: 'days', label: 'Дні', ph: 'Щодня / Пн–Пт' }, { k: 'time', label: 'Години', ph: '11:00 – 19:30' }] },
+    { key: 'discount', title: 'Знижка', fields: [
+      { k: 'enabled', label: 'Показувати під меню', type: 'check' },
+      { k: 'percent', label: 'Розмір', ph: '10%' },
+      { k: 'who', label: 'Кому', ph: 'іменинникам та військовим ЗСУ' }] },
+    { key: 'delivery', title: 'Доставка', fields: [
+      { k: 'enabled', label: 'Є доставка', type: 'check' },
+      { k: 'area', label: 'Де доставляємо', ph: 'по місту' },
+      { k: 'price', label: 'Вартість', ph: '200 грн', help: 'Пишіть із «грн», напр. 200 грн — так і буде видно на сайті.' }] },
+    { key: 'vacuum', title: 'Вакуумна упаковка', fields: [
+      { k: 'enabled', label: 'Пропонувати вакуумну упаковку', type: 'check' },
+      { k: 'text', label: 'Текст на сайті' },
+      { k: 'note', label: 'Примітка у формі замовлення', help: 'Телефон менеджера додається автоматично.' }] },
+    { key: 'extras', title: 'Додатки (квас, соуси…)', list: true, add: 'Додати', item: { title: '' },
+      hint: [
+        'Додатки видно лише у формі замовлення.',
+        'Варіанти — через кому: «лагідний, гострий, інший» або «1 л, 1,5 л». Клієнт обере потрібний.',
+        'Варіант «інший» дає клієнту поле, щоб уточнити.',
+        'Ціну можна дописати у варіанті: «1 л — 60 грн».',
+      ],
+      fields: [{ k: 'title', label: 'Назва', ph: 'Напр. Квас' }, { k: 'options', label: 'Варіанти', type: 'csv', ph: 'Варіанти через кому — необов’язково' }] },
+    { key: 'contacts', title: 'Контакти', fields: [
+      { k: 'phone', label: 'Телефон для дзвінка', ph: '+380686427777', help: 'У форматі +380…, без пробілів — на нього дзвонять з сайту.' },
+      { k: 'phone_display', label: 'Телефон, як показувати на сайті', ph: '068 642 77 77' },
+      { k: 'telegram', label: 'Telegram менеджера', type: 'tg', ph: '@нік або номер телефону',
+        help: 'Для кнопки «Написати в Telegram». Нік (@назва), посилання t.me/… або номер, на який зареєстровано Telegram. Порожньо — кнопки не буде.' },
+      { k: 'address', label: 'Адреса' },
+      { k: 'maps_url', label: 'Посилання на Google Карти' },
+      { k: 'tiktok', label: 'Посилання на TikTok' },
+      { k: 'tiktok_handle', label: 'TikTok нік', ph: '@bbq.renamax' }] },
+    { key: 'business', title: 'Назва і тексти', fields: [
+      { k: 'name', label: 'Назва закладу' },
+      { k: 'about', label: 'Текст під заголовком', type: 'textarea' }] },
+    { key: 'order', title: 'Онлайн-замовлення', fields: [
+      { k: 'enabled', label: 'Приймати замовлення на сайті', type: 'check' },
+      { k: 'days_ahead', label: 'На скільки днів наперед можна замовити', type: 'number', ph: '14' },
+      { k: 'note', label: 'Примітка у формі замовлення', type: 'textarea' }] },
+  ];
 
-function fieldHTML(name, def, val){
-  if (def.type === 'checkbox')
-    return `<label class="chk"><input type="checkbox" name="${name}" ${val ? 'checked' : ''}> ${def.label}</label>`;
-  const tag = def.type === 'textarea'
-    ? `<textarea name="${name}">${esc(val)}</textarea>`
-    : `<input type="text" name="${name}" value="${esc(val)}">`;
-  return `<label>${def.label}</label>${tag}`;
-}
+  const ERR = {
+    password: 'Невірний пароль.',
+    rate: 'Забагато невдалих спроб. Спробуйте через 15 хвилин.',
+    auth: 'Сесія закінчилась — увійдіть знову.',
+    conflict: 'Поки ви редагували, дані на сайті змінили з іншого пристрою. Завантажте свіжу версію і внесіть зміни ще раз.',
+    admin_config: 'Збереження ще не налаштоване: у воркері немає ADMIN_PASSWORD або GITHUB_TOKEN.',
+    github_auth: 'Сервер не має доступу до GitHub: ключ GITHUB_TOKEN недійсний або закінчився. Зверніться до розробника.',
+    github: 'GitHub зараз не відповідає. Спробуйте ще раз за хвилину.',
+    network: 'Немає зв’язку із сервером. Перевірте інтернет і спробуйте ще раз.',
+    origin: 'Адмінку треба відкривати з адреси сайту.',
+    old: 'Сервер адмінки ще не оновлено: вставте новий код воркера в Cloudflare.',
+    image: 'Цей файл не схожий на фото. Оберіть знімок JPG або PNG.',
+    size: 'Фото завелике. Оберіть інше.',
+    config: 'Не знайдено адресу сервера (order.endpoint у content.json).',
+  };
 
-function rowHTML(secKey, fields, item){
-  let h = '<div class="row"><button type="button" class="del" onclick="this.parentNode.remove()">видалити</button>';
-  for (const [f, def] of Object.entries(fields))
-    h += fieldHTML(`${secKey}.${f}`, def, def.type === 'checkbox' ? !!(item||{})[f] : (item||{})[f] ?? '');
-  return h + '</div>';
-}
+  let api = '';      // адреса воркера — з content.json → order.endpoint
+  let state = null;  // увесь контент сайту
+  let sha = '';      // версія файлу в GitHub, з якої почали редагувати
+  let dirty = false;
+  let busy = false;
+  const open = new Set(['services']);
+  const uploads = new Map();  // рядок меню (об'єкт) → прев'ю фото, що саме завантажується
+  const previews = new Map(); // шлях до нового фото → локальне прев'ю (на сайті з'явиться за 1–2 хв)
+  let photoFor = null;
 
-function render(){
-  let h = '';
-  for (const [key, sec] of Object.entries(SCHEMA)){
-    h += `<fieldset data-sec="${key}"><legend>${sec.label}</legend>`;
-    if (sec.type === 'group'){
-      for (const [f, def] of Object.entries(sec.fields))
-        h += fieldHTML(`${key}.${f}`, def, def.type === 'checkbox' ? !!(content[key]||{})[f] : (content[key]||{})[f] ?? '');
-    } else {
-      h += `<div data-rows="${key}">`;
-      (content[key] || []).forEach(item => h += rowHTML(key, sec.fields, item));
-      h += `</div><button type="button" class="add" data-add="${key}">+ Додати</button>`;
+  /* ---------- сервер ---------- */
+  async function call(method, path, body) {
+    const isFile = typeof Blob !== 'undefined' && body instanceof Blob;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), isFile ? 90000 : 20000);
+    const headers = { 'Content-Type': isFile ? body.type || 'application/octet-stream' : 'application/json' };
+    const t = token.get();
+    if (t) headers.Authorization = 'Bearer ' + t;
+    try {
+      const res = await fetch(new URL(path, api).href, {
+        method, headers, cache: 'no-store', signal: ctrl.signal, body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
+      });
+      let j = {};
+      try { j = await res.json(); } catch (e) { /* не JSON — старий воркер */ }
+      return { ...j, status: res.status, ok: res.ok && j.ok === true };
+    } catch (e) {
+      return { ok: false, error: 'network' };
+    } finally {
+      clearTimeout(timer);
     }
-    h += '</fieldset>';
   }
-  form.innerHTML = h;
-  form.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
-    const key = b.dataset.add;
-    b.previousElementSibling.insertAdjacentHTML('beforeend', rowHTML(key, SCHEMA[key].fields, {}));
-  }));
-}
+  const errText = (r, known) => (known.includes(r.error) ? ERR[r.error] : ERR.old);
 
-function collect(){
-  const out = JSON.parse(JSON.stringify(content)); // keep unknown keys intact
-  for (const [key, sec] of Object.entries(SCHEMA)){
-    const fs = form.querySelector(`[data-sec="${key}"]`);
-    if (sec.type === 'group'){
-      out[key] = out[key] || {};
-      for (const [f, def] of Object.entries(sec.fields)){
-        const el = fs.querySelector(`[name="${key}.${f}"]`);
-        out[key][f] = def.type === 'checkbox' ? el.checked : el.value.trim();
+  /* ---------- екрани ---------- */
+  function view(name) {
+    for (const id of ['loading', 'login', 'editor', 'fatal']) $('#' + id).hidden = id !== name;
+    $('#savebar').hidden = name !== 'editor';
+    $('#logout').hidden = name !== 'editor' && name !== 'fatal';
+  }
+  function showLogin(text) {
+    view('login');
+    $('#login-msg').textContent = text || '';
+    $('#login-msg').hidden = !text;
+    $('#pw').focus();
+  }
+  function fatal(text) {
+    view('fatal');
+    $('#fatal-msg').textContent = text;
+  }
+
+  async function load() {
+    view('loading');
+    const r = await call('GET', 'admin/content');
+    if (r.ok) {
+      state = r.content;
+      sha = r.sha;
+      dirty = false;
+      render();
+      view('editor');
+      hideMsg();
+      status('Змін немає');
+      buttons();
+      return;
+    }
+    if (r.error === 'auth') { token.clear(); return showLogin(ERR.auth); }
+    fatal(errText(r, ['admin_config', 'github_auth', 'github', 'network', 'origin']));
+  }
+
+  /* ---------- форма ---------- */
+  const at = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), state);
+  function put(path, val) {
+    const ks = path.split('.');
+    let o = state;
+    for (let i = 0; i < ks.length - 1; i++) {
+      if (o[ks[i]] == null || typeof o[ks[i]] !== 'object') o[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {};
+      o = o[ks[i]];
+    }
+    o[ks[ks.length - 1]] = val;
+  }
+
+  const PRICE = /^\s*(\d+(?:[.,]\d+)?)\s*грн\s*\/\s*(кг|шт)\s*$/i;
+  function priceField(path, id, val) {
+    const s = String(val ?? '').trim();
+    const m = PRICE.exec(s);
+    if (s && !m) { // нестандартний запис — показуємо як є, щоб нічого не загубити
+      return `<div class="field"><label for="${id}">Ціна</label><input id="${id}" data-path="${path}" value="${esc(s)}" autocomplete="off"><small>Формат: 650 грн/кг або 400 грн/шт</small></div>`;
+    }
+    const unit = m ? m[2].toLowerCase() : '';
+    const opts = [['кг', 'за кг'], ['шт', 'за шт'], ['', 'без ціни']]
+      .map(([v, t]) => `<option value="${v}"${v === unit ? ' selected' : ''}>${t}</option>`).join('');
+    return `<div class="field" data-price="${path}"><label for="${id}">Ціна, грн</label><div class="price-in">` +
+      `<input id="${id}" data-pn inputmode="decimal" value="${m ? esc(m[1]) : ''}" placeholder="—"${unit ? '' : ' disabled'} autocomplete="off">` +
+      `<select data-pu aria-label="Ціна за">${opts}</select></div></div>`;
+  }
+
+  function field(path, f, val) {
+    const id = 'f_' + path.replace(/\W/g, '_');
+    if (f.type === 'check') {
+      return `<label class="check"><input type="checkbox" id="${id}" data-path="${path}"${val ? ' checked' : ''}><span>${esc(f.label)}</span></label>`;
+    }
+    if (f.type === 'price') return priceField(path, id, val);
+    if (f.type === 'csv') val = Array.isArray(val) ? val.join(', ') : val;
+    const ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
+    const ctl = f.type === 'textarea'
+      ? `<textarea id="${id}" data-path="${path}" rows="3"${ph}>${esc(val)}</textarea>`
+      : `<input id="${id}" data-path="${path}"${f.type === 'number' ? ' inputmode="numeric" data-num' : ''}${f.type === 'csv' ? ' data-csv' : ''}${f.type === 'tg' ? ' data-tg' : ''} value="${esc(val)}"${ph} autocomplete="off">`;
+    return `<div class="field"><label for="${id}">${esc(f.label)}</label>${ctl}${f.help ? `<small>${esc(f.help)}</small>` : ''}</div>`;
+  }
+
+  function row(s, item, i, n) {
+    const name = esc((item && (item.title || item.days)) || `рядок ${i + 1}`);
+    return `<li class="row">${s.photo ? photoCell(item, i) : ''}<div class="row-f">${s.fields.map((f) => field(`${s.key}.${i}.${f.k}`, f, item ? item[f.k] : '')).join('')}</div>` +
+      `<div class="row-t">` +
+      `<button type="button" class="ic" data-op="up" data-i="${i}" aria-label="Вище: ${name}"${i ? '' : ' disabled'}>↑</button>` +
+      `<button type="button" class="ic" data-op="down" data-i="${i}" aria-label="Нижче: ${name}"${i < n - 1 ? '' : ' disabled'}>↓</button>` +
+      `<button type="button" class="ic del" data-op="del" data-i="${i}" aria-label="Видалити: ${name}">✕</button>` +
+      `</div></li>`;
+  }
+
+  function section(s) {
+    const v = state[s.key];
+    const items = Array.isArray(v) ? v : [];
+    const tag = s.list ? `<span class="count">${items.length}</span>` : v && v.enabled === false ? '<span class="off">вимкнено</span>' : '';
+    let body = !s.hint ? '' : Array.isArray(s.hint)
+      ? `<ul class="hint-list">${s.hint.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>`
+      : `<p class="hint">${esc(s.hint)}</p>`;
+    if (s.list) {
+      body += `<ol class="rows rows-${s.key}">${items.map((it, i) => row(s, it, i, items.length)).join('')}</ol>`;
+      body += `<button type="button" class="add" data-op="add">+ ${esc(s.add)}</button>`;
+    } else {
+      body += s.fields.map((f) => field(`${s.key}.${f.k}`, f, v ? v[f.k] : '')).join('');
+    }
+    return `<details class="sec" data-sec="${s.key}"${open.has(s.key) ? ' open' : ''}>` +
+      `<summary><span>${esc(s.title)}</span>${tag}</summary><div class="sec-b">${body}</div></details>`;
+  }
+
+  function render() { $('#sections').innerHTML = SECTIONS.map(section).join(''); }
+  function rerender(key) {
+    const el = $(`[data-sec="${key}"]`);
+    if (el) el.outerHTML = section(SECTIONS.find((s) => s.key === key));
+  }
+  function badge(key) {
+    const sum = $(`[data-sec="${key}"] > summary`);
+    if (!sum) return;
+    const off = state[key] && state[key].enabled === false;
+    const b = $('.off', sum);
+    if (off && !b) sum.insertAdjacentHTML('beforeend', '<span class="off">вимкнено</span>');
+    if (!off && b) b.remove();
+  }
+
+  function priceUpdate(box) {
+    const n = $('[data-pn]', box);
+    const u = $('[data-pu]', box);
+    n.disabled = !u.value;
+    if (!u.value) n.value = '';
+    const v = n.value.replace(/[^\d.,]/g, '').replace(',', '.');
+    if (v !== n.value) n.value = v;
+    put(box.dataset.price, u.value && v ? `${v} грн/${u.value}` : '');
+  }
+
+  function onEdit(e) {
+    const t = e.target;
+    const box = t.closest('[data-price]');
+    if (box) {
+      priceUpdate(box);
+      if (e.type === 'change' && t.matches('[data-pu]') && t.value) $('[data-pn]', box).focus();
+    } else if (t.dataset && t.dataset.path) {
+      let v = t.type === 'checkbox' ? t.checked : t.value;
+      if (t.hasAttribute('data-num')) {
+        v = v.replace(/\D/g, '');
+        if (v !== t.value) t.value = v;
+        v = v ? +v : '';
+      } else if (t.hasAttribute('data-csv')) {
+        v = splitList(v);
+      } else if (t.hasAttribute('data-tg')) {
+        v = tgUrl(v);
+        if (e.type === 'change' && v !== t.value) t.value = v;
       }
+      put(t.dataset.path, v);
+      if (t.type === 'checkbox' && /^[a-z_]+\.enabled$/.test(t.dataset.path)) badge(t.dataset.path.split('.')[0]);
     } else {
-      out[key] = [...fs.querySelectorAll('.row')].map(row => {
-        const item = {};
-        for (const [f, def] of Object.entries(sec.fields)){
-          const el = row.querySelector(`[name="${key}.${f}"]`);
-          item[f] = def.type === 'checkbox' ? el.checked : el.value.trim();
-        }
-        return item;
-      }).filter(item => Object.values(item).some(v => v !== '' && v !== false));
+      return;
     }
+    t.removeAttribute('aria-invalid');
+    changed();
   }
-  return out;
-}
 
-document.getElementById('saveBtn').addEventListener('click', () => {
-  try {
-    const data = collect();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  function onOp(e) {
+    const b = e.target.closest('[data-op]');
+    if (!b) return;
+    const key = b.closest('[data-sec]').dataset.sec;
+    const s = SECTIONS.find((x) => x.key === key);
+    if (!Array.isArray(state[key])) state[key] = [];
+    const a = state[key];
+    const i = +b.dataset.i;
+    const sel = (n, op) => $(`[data-sec="${key}"] .rows > li:nth-child(${n + 1}) [data-op="${op}"]`);
+    if (b.dataset.op === 'photo') {
+      if (!a[i] || uploads.has(a[i])) return;
+      photoFor = a[i];
+      const f = $('#ph-file');
+      f.value = '';
+      f.click();
+      return;
+    }
+    if (b.dataset.op === 'nophoto') {
+      if (a[i]) delete a[i].img;
+      refreshPhoto(a[i], true);
+      changed();
+      return;
+    }
+    let focus;
+    if (b.dataset.op === 'add') {
+      a.push(clone(s.item));
+      focus = () => $(`[data-sec="${key}"] .rows > li:last-child input`);
+    } else if (b.dataset.op === 'del') {
+      a.splice(i, 1);
+      focus = () => (a.length ? sel(Math.min(i, a.length - 1), 'del') : $(`[data-sec="${key}"] .add`));
+    } else if (b.dataset.op === 'up' && i > 0) {
+      [a[i - 1], a[i]] = [a[i], a[i - 1]];
+      focus = () => { const el = sel(i - 1, 'up'); return el && !el.disabled ? el : sel(i - 1, 'down'); };
+    } else if (b.dataset.op === 'down' && i < a.length - 1) {
+      [a[i + 1], a[i]] = [a[i], a[i + 1]];
+      focus = () => { const el = sel(i + 1, 'down'); return el && !el.disabled ? el : sel(i + 1, 'up'); };
+    } else {
+      return;
+    }
+    open.add(key);
+    rerender(key);
+    changed();
+    const el = focus && focus();
+    if (el) el.focus();
+  }
+
+  // «лагідний, гострий» → ['лагідний', 'гострий']; кома між цифрами («1,5 л») — не роздільник
+  function splitList(text) {
+    const t = String(text || '');
+    const out = [];
+    let cur = '';
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      const decimal = ch === ',' && /\d/.test(t[i - 1] || '') && /\d/.test(t[i + 1] || '');
+      if ((ch === ',' && !decimal) || ch === ';' || ch === '\n') { out.push(cur); cur = ''; } else cur += ch;
+    }
+    out.push(cur);
+    return out.map((x) => x.trim()).filter(Boolean);
+  }
+
+  // @нік, t.me/…, номер телефону → https://t.me/…
+  function tgUrl(text) {
+    const v = String(text || '').trim();
+    if (!v) return '';
+    if (/^@[A-Za-z0-9_]{4,}$/.test(v)) return 'https://t.me/' + v.slice(1);
+    if (/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i.test(v)) return v.replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, 'https://t.me/');
+    if (/^\+?[\d\s()-]{9,}$/.test(v)) {
+      let d = v.replace(/\D/g, '');
+      if (d.length === 10 && d[0] === '0') d = '38' + d;
+      return 'https://t.me/+' + d;
+    }
+    return v;
+  }
+
+  /* ---------- фото страв ---------- */
+  function photoCell(item, i) {
+    const name = esc((item && item.title) || `страва ${i + 1}`);
+    const up = uploads.get(item);
+    const src = up || (item && item.img ? previews.get(item.img) || item.img : '');
+    if (!src) {
+      return `<div class="ph-cell"><button type="button" class="ph-add" data-op="photo" data-i="${i}" aria-label="Додати фото: ${name}"><b aria-hidden="true">+</b>фото</button></div>`;
+    }
+    return `<div class="ph-cell${up ? ' is-up' : ''}"><button type="button" class="ph-img" data-op="photo" data-i="${i}" aria-label="Замінити фото: ${name}"${up ? ' disabled' : ''}><img src="${esc(src)}" alt=""></button>` +
+      (up ? '<span class="ph-wait" role="status" aria-label="Завантажуємо фото"></span>'
+        : `<button type="button" class="ph-del" data-op="nophoto" data-i="${i}" aria-label="Прибрати фото: ${name}">×</button>`) + '</div>';
+  }
+  function refreshPhoto(item, keepFocus) {
+    const i = (state && Array.isArray(state.services) ? state.services : []).indexOf(item);
+    const cell = i < 0 ? null : $(`[data-sec="services"] .rows > li:nth-child(${i + 1}) .ph-cell`);
+    if (!cell) return;
+    const had = keepFocus || cell.contains(document.activeElement);
+    cell.outerHTML = photoCell(item, i);
+    if (had) { const b = $(`[data-sec="services"] .rows > li:nth-child(${i + 1}) [data-op="photo"]`); if (b && !b.disabled) b.focus(); }
+  }
+
+  // зменшуємо на телефоні до 1200 px по довшій стороні, JPEG ≈ 150–400 КБ
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.onload = () => {
+        try {
+          const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+          const w = Math.max(1, Math.round(img.naturalWidth * k));
+          const h = Math.max(1, Math.round(img.naturalHeight * k));
+          const cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          const encode = (q) => cv.toBlob((b) => {
+            if (!b) return reject(new Error('encode'));
+            if (b.size > 900 * 1024 && q > 0.5) return encode(Math.round((q - 0.12) * 100) / 100);
+            resolve(b);
+          }, 'image/jpeg', q);
+          encode(0.82);
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      img.src = url;
+    });
+  }
+
+  async function uploadPhoto() {
+    const input = $('#ph-file');
+    const file = input.files && input.files[0];
+    const item = photoFor;
+    photoFor = null;
+    if (!file || !item) return;
+    let blob;
+    try { blob = await shrink(file); } catch (e) { return msg(ERR.image, 'err'); }
+    const preview = URL.createObjectURL(blob);
+    uploads.set(item, preview);
+    refreshPhoto(item);
+    buttons();
+    status('Завантажуємо фото…');
+    const r = await call('POST', 'admin/image', blob);
+    uploads.delete(item);
+    if (r.ok && r.path) {
+      item.img = r.path;
+      previews.set(r.path, preview);
+      refreshPhoto(item);
+      changed();
+      status('Фото додано — натисніть «Зберегти на сайт»', 'warn');
+      return;
+    }
+    URL.revokeObjectURL(preview);
+    refreshPhoto(item);
+    buttons();
+    status(dirty ? 'Є незбережені зміни' : 'Змін немає', dirty ? 'warn' : '');
+    if (r.error === 'auth') {
+      token.clear();
+      return showLogin('Сесія закінчилась — увійдіть знову й додайте фото ще раз.');
+    }
+    msg(errText(r, ['image', 'size', 'admin_config', 'github_auth', 'github', 'network', 'origin']), 'err');
+  }
+
+  /* ---------- збереження ---------- */
+  function status(text, kind) {
+    const s = $('#status');
+    s.textContent = text;
+    s.className = kind || '';
+  }
+  function buttons() {
+    $('#save').disabled = busy || !dirty || uploads.size > 0;
+    $('#save').textContent = busy ? 'Зберігаємо…' : 'Зберегти на сайт';
+    $('#discard').hidden = busy || !dirty;
+  }
+  function msg(text, kind, action) {
+    const m = $('#msg');
+    m.className = 'bar-msg ' + (kind || 'err');
+    m.innerHTML = esc(text) + (action ? ` <button type="button" class="link" id="msg-act">${esc(action.label)}</button>` : '');
+    m.dataset.sticky = action ? '1' : '';
+    m.hidden = false;
+    if (action) $('#msg-act').addEventListener('click', action.fn);
+  }
+  function hideMsg() { $('#msg').hidden = true; }
+  function changed() {
+    dirty = true;
+    if (!$('#msg').dataset.sticky) hideMsg();
+    status('Є незбережені зміни', 'warn');
+    buttons();
+  }
+
+  function tidy() { // порожні рядки в другорядних списках просто прибираємо
+    const before = JSON.stringify(state);
+    for (const k of ['dish_of_day', 'extras']) {
+      if (Array.isArray(state[k])) state[k] = state[k].filter((x) => String((x && x.title) || '').trim());
+    }
+    if (Array.isArray(state.hours)) state.hours = state.hours.filter((h) => h && (String(h.days || '').trim() || String(h.time || '').trim()));
+    if (JSON.stringify(state) !== before) render();
+  }
+  function problem() {
+    const sv = Array.isArray(state.services) ? state.services : [];
+    for (let i = 0; i < sv.length; i++) {
+      if (!String((sv[i] && sv[i].title) || '').trim()) return [`У меню є страва без назви (рядок ${i + 1}). Впишіть назву або видаліть рядок.`, 'services', `[data-path="services.${i}.title"]`];
+    }
+    if (!String(at('business.name') || '').trim()) return ['Вкажіть назву закладу.', 'business', '[data-path="business.name"]'];
+    if (!String(at('contacts.phone') || '').replace(/\D/g, '')) return ['Вкажіть телефон для дзвінка.', 'contacts', '[data-path="contacts.phone"]'];
+    return null;
+  }
+
+  async function save() {
+    if (busy || !dirty || uploads.size) return;
+    tidy();
+    const bad = problem();
+    if (bad) {
+      if (!open.has(bad[1])) { open.add(bad[1]); render(); }
+      const el = $(bad[2]);
+      if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
+      return msg(bad[0], 'err');
+    }
+    busy = true;
+    buttons();
+    status('Зберігаємо…');
+    const r = await call('PUT', 'admin/content', { content: state, sha });
+    busy = false;
+    if (r.ok) {
+      sha = r.sha || sha;
+      dirty = false;
+      $('#msg').dataset.sticky = '';
+      hideMsg();
+      const t = new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+      status(r.unchanged ? 'Змін немає' : `✓ Збережено о ${t}. На сайті — за 1–2 хв.`, 'ok');
+    } else if (r.error === 'auth') {
+      token.clear();
+      showLogin('Сесія закінчилась — увійдіть знову. Ваші зміни не загубляться, якщо не закривати сторінку.');
+    } else if (r.error === 'conflict') {
+      status('Не збережено', 'warn');
+      msg(ERR.conflict, 'err', { label: 'Завантажити свіжу версію', fn: () => { dirty = false; $('#msg').dataset.sticky = ''; load(); } });
+    } else if (r.error === 'validation') {
+      status('Не збережено', 'warn');
+      msg('Сервер не прийняв дані: перевірте назви страв, назву закладу й телефон.', 'err');
+    } else {
+      status('Не збережено', 'warn');
+      msg(errText(r, ['admin_config', 'github_auth', 'github', 'network', 'origin']), 'err');
+    }
+    buttons();
+  }
+
+  /* ---------- події ---------- */
+  const secs = $('#sections');
+  secs.addEventListener('input', onEdit);
+  secs.addEventListener('change', onEdit);
+  secs.addEventListener('click', onOp);
+  secs.addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (d.dataset && d.dataset.sec) { if (d.open) open.add(d.dataset.sec); else open.delete(d.dataset.sec); }
+  }, true);
+  $('#ph-file').addEventListener('change', uploadPhoto);
+  $('#save').addEventListener('click', save);
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !$('#editor').hidden) { e.preventDefault(); save(); }
+  });
+  $('#discard').addEventListener('click', () => {
+    if (confirm('Скасувати всі незбережені зміни?')) { dirty = false; $('#msg').dataset.sticky = ''; load(); }
+  });
+  $('#logout').addEventListener('click', () => {
+    if (dirty && !confirm('Є незбережені зміни. Вийти без збереження?')) return;
+    token.clear();
+    state = null;
+    dirty = false;
+    showLogin();
+  });
+  $('#retry').addEventListener('click', load);
+  $('#backup').addEventListener('click', () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2) + '\n'], { type: 'application/json' }));
     a.download = 'content.json';
     a.click();
-    URL.revokeObjectURL(a.href);
-    msg.className = 'msg ok';
-    msg.textContent = 'Файл content.json скачано. Тепер замініть ним старий файл на хостингу (кроки вгорі сторінки).';
-  } catch (e) {
-    msg.className = 'msg err';
-    msg.textContent = 'Не вдалося зібрати дані: ' + e.message;
-  }
-  window.scrollTo({ top: 0 });
-});
-
-fetch('content.json?v=' + Date.now())
-  .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-  .then(c => { content = c; render(); })
-  .catch(() => {
-    msg.className = 'msg err';
-    msg.textContent = 'Не вдалося завантажити content.json. Відкрийте адмінку з сайту (через хостинг), а не як локальний файл.';
-    render();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+  $('#pw-eye').addEventListener('click', (e) => {
+    const pw = $('#pw');
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    e.currentTarget.textContent = show ? 'Сховати' : 'Показати';
+    e.currentTarget.setAttribute('aria-pressed', String(show));
+  });
+  $('#login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = $('#pw').value;
+    if (!pw) return showLogin('Введіть пароль.');
+    const b = $('#login-btn');
+    b.disabled = true;
+    b.textContent = 'Входимо…';
+    const r = await call('POST', 'admin/login', { password: pw });
+    b.disabled = false;
+    b.textContent = 'Увійти';
+    if (r.ok && r.token) {
+      token.set(r.token);
+      $('#pw').value = '';
+      if (state && dirty) { // сесія закінчилась посеред редагування — повертаємо форму з усіма змінами
+        view('editor');
+        status('Ви знову увійшли — натисніть «Зберегти на сайт».', 'warn');
+        buttons();
+      } else {
+        load();
+      }
+    } else {
+      showLogin(errText(r, ['password', 'rate', 'admin_config', 'network', 'origin']));
+    }
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  /* ---------- старт ---------- */
+  (async () => {
+    try {
+      const r = await fetch('content.json?t=' + Date.now(), { cache: 'no-store' });
+      const c = await r.json();
+      api = (c && c.order && c.order.endpoint) || '';
+    } catch (e) { api = ''; }
+    if (!api) return fatal(ERR.config);
+    if (token.get()) load(); else showLogin();
+  })();
+})();
 </script>
 </body>
 </html>
