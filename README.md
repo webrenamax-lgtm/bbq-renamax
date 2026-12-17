@@ -1,6 +1,6 @@
 # BBQ Renamax — сайт
 
-Сайт точки **BBQ Renamax** (ТІР-бочка, 339 км траси Київ–Чоп, с. Велика Омеляна).
+Сайт точки **BBQ Renamax** (ТІР-бочка, 339 км траси Київ–Чоп, с. Велика Омеляна): **https://bbq.renamax.com.ua**
 Статичний: HTML + CSS + трохи JS, без збірки й залежностей.
 
 ## Структура
@@ -12,13 +12,14 @@
 | `content.js` | підставляє content.json у сторінку |
 | `order.js` | онлайн-замовлення: кошик у меню, форма, відправка |
 | `worker/order-relay.js` | серверна частина замовлень (Cloudflare Worker) → Telegram |
-| `admin.html` | форма редагування (відкривається як `адреса-сайту/admin.html`) |
+| `admin.html` | форма редагування: `https://bbq.renamax.com.ua/admin.html` |
+| `CNAME` | власний домен для GitHub Pages — не видаляйте |
 | `img/logo.jpg` | логотип |
 
 ## Як оновити меню/ціни/графік
 
 **Спосіб 1 (через адмінку):**
-1. Відкрийте `https://<адреса-сайту>/admin.html`
+1. Відкрийте `https://bbq.renamax.com.ua/admin.html`
 2. Змініть поля → «Зберегти» — скачається новий `content.json`
 3. Тут, на GitHub: відкрийте `content.json` → олівець **Edit** → вставте вміст скачаного файлу → **Commit changes**
 
@@ -37,7 +38,7 @@
 Cloudflare Worker → той пересилає його власнику в Telegram. Токен бота зберігається лише у воркері,
 на сайті його немає.
 
-Подивитися форму без відправки: `https://webrenamax-lgtm.github.io/bbq-renamax/?demo`
+Подивитися форму без відправки: `https://bbq.renamax.com.ua/?demo`
 
 ### Налаштування (один раз, ~10 хв)
 
@@ -52,7 +53,7 @@ Cloudflare Worker → той пересилає його власнику в Tel
    Далі Settings → Variables and Secrets → додайте:
    - `BOT_TOKEN` (Secret) — токен з кроку 1
    - `CHAT_ID` (Secret) — id з кроку 2
-   - `ALLOWED_ORIGINS` (Text) — `https://webrenamax-lgtm.github.io`
+   - `ALLOWED_ORIGINS` (Text) — `https://bbq.renamax.com.ua,https://webrenamax-lgtm.github.io`
 
    Скопіюйте адресу воркера: `https://bbq-renamax-orders.<ваш-піддомен>.workers.dev`
    (альтернатива дашборду — `worker/wrangler.toml`, `npx wrangler deploy`).
@@ -72,7 +73,12 @@ Cloudflare Worker → той пересилає його власнику в Tel
 - Захист від спаму: перевірка домену, ліміт 8 замовлень з однієї IP за 10 хв, приховане поле-пастка, валідація.
 - Якщо щось не працює — Cloudflare → воркер → Logs: там видно відповіді Telegram (напр. `chat not found` = неправильний CHAT_ID або власник не натиснув Start).
 
-## GitHub Pages
+## Домен і хостинг
 
-Settings → Pages → Source: **Deploy from a branch** → гілка `main`, папка `/ (root)` → Save.
-Сайт: `https://webrenamax-lgtm.github.io/bbq-renamax/`
+Сайт лежить на GitHub Pages (Settings → Pages → Source: **Deploy from a branch** → гілка `main`, папка `/ (root)`).
+
+Власний домен **bbq.renamax.com.ua**:
+- у DNS домену renamax.com.ua — запис `CNAME bbq → webrenamax-lgtm.github.io`;
+- у GitHub: Settings → Pages → Custom domain `bbq.renamax.com.ua`, увімкнено **Enforce HTTPS**;
+- старе посилання `https://webrenamax-lgtm.github.io/bbq-renamax/` автоматично перекидає на новий домен;
+- якщо домен колись зміниться — оновіть його в Custom domain, у `ALLOWED_ORIGINS` воркера і в метатегах `og:url`/`og:image`/`canonical` у `index.html`.

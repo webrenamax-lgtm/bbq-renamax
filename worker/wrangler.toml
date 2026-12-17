@@ -9,4 +9,4 @@ main = "order-relay.js"
 compatibility_date = "2025-09-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://webrenamax-lgtm.github.io"
+ALLOWED_ORIGINS = "https://bbq.renamax.com.ua,https://webrenamax-lgtm.github.io"
