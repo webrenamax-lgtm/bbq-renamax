@@ -97,7 +97,9 @@
   .fact-hours{border:2px solid var(--orange);color:var(--chalk)}
   .fact-hours b{color:var(--orange);font-weight:700}
   .fact-deliv{border:2px solid var(--orange);background:var(--orange);color:var(--black)}
-  .fact-plain{padding:0 4px}
+  .fact-plain{flex-basis:100%;padding:0 2px}
+  .fact-plain::before{content:"";display:inline-block;width:6px;height:6px;margin:0 10px 2px 0;background:var(--orange);transform:rotate(45deg)}
+  .fact-plain + .fact-plain{margin-top:-4px}
   @media(max-width:820px){
     .hero-in{grid-template-columns:1fr;gap:30px;padding:46px 0 56px;text-align:center}
     .hero-logo{margin:0 auto;width:min(230px,56vw)}
@@ -272,7 +274,18 @@
   .od-input:focus{outline:2px solid var(--orange);outline-offset:0;border-color:var(--orange)}
   .od-input[aria-invalid="true"]{border-color:var(--orange-hot);box-shadow:0 0 0 1px var(--orange-hot)}
   textarea.od-input{resize:vertical;min-height:64px}
-  #od-time{margin-top:10px;max-width:180px;color-scheme:dark}
+  select.od-input{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer;color-scheme:dark;
+    background:var(--black) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f26322' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center/12px 8px}
+  .od-pick{display:grid;grid-template-columns:1.5fr 1fr;gap:0 10px;margin-top:2px}
+  .od-pick .od-f{margin-top:12px}
+  .od-check{display:inline-flex;align-items:center;gap:12px;cursor:pointer;font-family:'Oswald',sans-serif;font-weight:500;font-size:17px;letter-spacing:.03em;text-transform:uppercase;padding:4px 0}
+  .od-check input{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid var(--orange);background:transparent;display:grid;place-content:center;cursor:pointer}
+  .od-check input::before{content:"";width:12px;height:7px;border:solid var(--black);border-width:0 0 3px 3px;transform:translate(0,-2px) rotate(-45deg);opacity:0}
+  .od-check input:checked{background:var(--orange)}
+  .od-check input:checked::before{opacity:1}
+  .od-check input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  .od-vac-note a{color:var(--orange);font-weight:700;text-decoration:none;white-space:nowrap}
+  .od-vac-note a:hover{text-decoration:underline}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   .od-err{margin-top:16px;padding:10px 12px;border-left:3px solid var(--orange);background:rgba(242,99,34,.12);font-size:14px}
   .od-err a{color:var(--orange);font-weight:800;white-space:nowrap}
@@ -337,6 +350,7 @@
           <span class="fact-hi fact-hours"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><span data-key="hours.0.days">Щодня</span> <b data-key="hours.0.time">11:00 – 19:30</b></span></span>
           <span class="fact-hi fact-deliv" data-show="delivery.enabled"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h11v10H2zM13 10h4l4 4v2h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span data-tpl="Доставка {delivery.area} — {delivery.price}">Доставка по місту — 200 грн</span></span>
           <span class="fact-plain">Самовивіз за передзамовленням</span>
+          <span class="fact-plain" data-show="vacuum.enabled" data-key="vacuum.text">Можливість замовити у вакуумній упаковці</span>
         </p>
       </div>
     </div>
@@ -495,6 +509,12 @@
       <p class="od-total"><span>Орієнтовно</span><b id="od-sum">0 грн</b></p>
       <p class="od-note" data-key="order.note">М'ясо зважуємо при видачі, тож сума орієнтовна. Після замовлення передзвонимо для підтвердження.</p>
 
+      <fieldset class="od-fs" id="od-vac-wrap" data-show="vacuum.enabled">
+        <legend class="od-sec">Упаковка</legend>
+        <label class="od-check"><input type="checkbox" id="od-vac"><span>У вакуумі</span></label>
+        <p class="od-hint od-vac-note"><span data-key="vacuum.note">Оплачується окремо — вартість послуги уточнюйте у менеджера:</span> <a data-key="contacts.phone_display" data-href="tel:{contacts.phone}" href="tel:+380686427777">068 642 77 77</a></p>
+      </fieldset>
+
       <fieldset class="od-fs" id="od-mode">
         <legend class="od-sec">Як отримати?</legend>
         <div class="chips">
@@ -515,9 +535,12 @@
           <label><input type="radio" name="when" value="asap" checked><span>Якнайшвидше</span></label>
           <label><input type="radio" name="when" value="30"><span>Через 30 хв</span></label>
           <label><input type="radio" name="when" value="60"><span>Через 1 год</span></label>
-          <label><input type="radio" name="when" value="time"><span>На час</span></label>
+          <label><input type="radio" name="when" value="pick"><span>Обрати день і час</span></label>
         </div>
-        <input type="time" class="od-input" id="od-time" aria-label="Час, коли заберете" hidden>
+        <div class="od-pick" id="od-pick" hidden>
+          <div><label class="od-f" for="od-day">День</label><select class="od-input" id="od-day"></select></div>
+          <div><label class="od-f" for="od-time">Час</label><select class="od-input" id="od-time"></select></div>
+        </div>
       </fieldset>
 
       <label class="od-f" for="od-name">Ім'я</label>
@@ -550,6 +573,6 @@
 </dialog>
 
 <script src="content.js?v=3"></script>
-<script src="order.js?v=2"></script>
+<script src="order.js?v=3"></script>
 </body>
 </html>

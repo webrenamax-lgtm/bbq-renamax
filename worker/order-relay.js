@@ -99,6 +99,7 @@ function clean(d) {
     mode,
     address: mode === 'delivery' ? address : '',
     deliveryPrice: mode === 'delivery' ? num(d.delivery_price, 0, 10000) : 0,
+    vacuum: d.vacuum === true, // вакуумна упаковка — оплачується окремо, ціну називає менеджер
     when: str(d.when, 80) || 'не вказано',
     comment: str(d.comment, 500),
   };
@@ -145,9 +146,10 @@ function format(o, id) {
       L.push(`+ ${esc(ex.title)} — ${ex.qty} шт`);
     }
   }
+  if (o.vacuum) L.push('📦 <b>У вакуумній упаковці</b> — оплачується окремо');
   L.push('');
   if (o.mode === 'delivery') L.push(`📍 Адреса: ${esc(o.address)}`);
-  const rest = unpriced ? ' + позиції без ціни' : '';
+  const rest = (unpriced ? ' + позиції без ціни' : '') + (o.vacuum ? ' + вакуумна упаковка' : '');
   if (o.deliveryPrice > 0 && sum > 0) {
     L.push(`💰 Орієнтовно: <b>${money(sum + o.deliveryPrice)} грн</b> (замовлення ${money(sum)} + доставка ${money(o.deliveryPrice)})${rest}`);
   } else if (o.deliveryPrice > 0) {
@@ -155,7 +157,7 @@ function format(o, id) {
   } else if (sum > 0) {
     L.push(`💰 Орієнтовно: <b>${money(sum)} грн</b>${rest}`);
   }
-  L.push(`⏰ ${o.mode === 'delivery' ? 'Доставити' : 'Забере'}: ${esc(o.when)}`);
+  L.push(`⏰ ${o.mode === 'delivery' ? 'Доставити' : 'Забере'}: <b>${esc(o.when)}</b>`);
   L.push(`👤 ${esc(o.name)}`);
   L.push(`📞 ${esc(o.phone)}`);
   if (o.comment) L.push(`💬 ${esc(o.comment)}`);

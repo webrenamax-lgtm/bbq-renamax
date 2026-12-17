@@ -1,6 +1,6 @@
 /* order.js — онлайн-замовлення BBQ Renamax.
  * «+» у меню → кошик → форма → POST на релей (Cloudflare Worker, папка worker/) → Telegram власнику.
- * Налаштування: content.json → "order": { enabled, endpoint, note, step_kg }.
+ * Налаштування: content.json → "order": { enabled, days_ahead, endpoint, note, step_kg }, "delivery", "vacuum".
  * Працює, коли enabled = true і задано endpoint. Тест без відправки: відкрийте сайт з ?demo в адресі. */
 (() => {
   'use strict';
@@ -130,7 +130,6 @@
       ? `Доставка ${dcfg.area || 'по місту'}${p ? ` — ${money(p)} грн` : ''}. Привеземо гарячим.`
       : 'Передзамовлення: приготуємо до вашого приїзду — заберете гарячим без очікування.';
     $('#od-when-legend').textContent = isDel ? 'Коли доставити?' : 'Коли заберете?';
-    $('#od-time').setAttribute('aria-label', isDel ? 'Час доставки' : 'Час, коли заберете');
   }
 
   function commit() { save(); renderRows(); renderBar(); if (dlg.open) renderDialog(); }
@@ -241,15 +240,57 @@
     });
   }
 
-  /* ---------- коли забере ---------- */
+  /* ---------- коли забере: швидкі варіанти на сьогодні або день + час ---------- */
+  const SLOT = 15; // крок у списку часу, хв
+  const lead = () => (getMode() === 'delivery' ? 60 : 30); // мінімум на приготування; доставці — більше
+  const daysAhead = () => Math.min(60, Math.max(1, parseInt(cfg.days_ahead, 10) || 14));
+  const earliestToday = () => Math.max(shop.open, Math.ceil((nowMin() + lead()) / SLOT) * SLOT);
+
+  // дата за Києвом; дні додаємо до UTC-полудня, щоб перехід на літній/зимовий час нічого не зсунув
+  function kyivDay(offset) {
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+    const g = (t) => +((p.find((x) => x.type === t) || {}).value || 0);
+    const dt = new Date(Date.UTC(g('year'), g('month') - 1, g('day') + offset, 12));
+    const dd = String(dt.getUTCDate()).padStart(2, '0') + '.' + String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const wd = new Intl.DateTimeFormat('uk-UA', { weekday: 'short', timeZone: 'UTC' }).format(dt).replace('.', '');
+    const iso = dt.toISOString().slice(0, 10);
+    if (offset === 0) return { iso, label: `Сьогодні, ${dd}`, text: `сьогодні, ${dd} (${wd})` };
+    if (offset === 1) return { iso, label: `Завтра, ${dd}`, text: `завтра, ${dd} (${wd})` };
+    return { iso, label: `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${dd}`, text: `${wd}, ${dd}` };
+  }
+
+  function buildDays() {
+    const sel = $('#od-day');
+    const prev = sel.value;
+    const first = earliestToday() <= shop.close ? 0 : 1; // сьогодні вже не встигаємо — список починається із завтра
+    let html = '';
+    for (let i = first; i <= daysAhead(); i++) {
+      const d = kyivDay(i);
+      html += `<option value="${d.iso}" data-i="${i}" data-text="${esc(d.text)}">${esc(d.label)}</option>`;
+    }
+    sel.innerHTML = html;
+    if (prev) sel.value = prev;
+    if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+    buildTimes();
+  }
+
+  function buildTimes() {
+    const sel = $('#od-time');
+    const prev = sel.value;
+    const day = $('#od-day').selectedOptions[0];
+    const from = day && day.dataset.i === '0' ? earliestToday() : shop.open;
+    let html = '<option value="" disabled>Оберіть час</option>';
+    for (let m = from; m <= shop.close; m += SLOT) html += `<option>${hhmm(m)}</option>`;
+    sel.innerHTML = html;
+    sel.value = prev;
+    if (!prev || sel.value !== prev) sel.value = '';
+  }
+
   function setupWhen() {
     const n = nowMin();
     mode = n < shop.open ? 'before' : n >= shop.close ? 'after' : 'open';
     const chips = $('#od-chips');
     const note = $('#od-closed');
-    const t = $('#od-time');
-    t.min = hhmm(shop.open);
-    t.max = hhmm(shop.close);
     if (mode === 'open') {
       chips.hidden = false;
       note.hidden = true;
@@ -260,41 +301,43 @@
       });
       let cur = $('input[name="when"]:checked', chips);
       if (!cur || cur.closest('label').hidden) { cur = $('input[value="asap"]', chips); cur.checked = true; }
-      t.hidden = cur.value !== 'time';
     } else {
       chips.hidden = true;
       note.hidden = false;
-      t.hidden = false;
       note.textContent = mode === 'before'
-        ? `Відкриваємось о ${hhmm(shop.open)}. На котру годину приготувати сьогодні?`
-        : `Сьогодні вже зачинено (працюємо до ${hhmm(shop.close)}). На котру годину приготувати завтра?`;
+        ? `Зараз ще зачинено — відкриваємось о ${hhmm(shop.open)}. Оберіть день і час.`
+        : `Сьогодні вже зачинено (працюємо до ${hhmm(shop.close)}). Оберіть день і час.`;
     }
+    buildDays();
+    $('#od-pick').hidden = !needPick();
   }
 
   const choice = () => ($('#od-chips input[name="when"]:checked') || {}).value;
-  const needTime = () => mode !== 'open' || choice() === 'time';
+  const needPick = () => mode !== 'open' || choice() === 'pick';
 
   function whenText() {
     const n = nowMin();
-    const t = $('#od-time').value;
-    if (mode === 'open') {
+    if (!needPick()) {
       const v = choice();
-      if (v === 'asap') return `якнайшвидше (замовлено о ${hhmm(n)})`;
       if (v === '30' || v === '60') return `сьогодні ~${hhmm(n + +v)} (через ${v === '60' ? '1 год' : '30 хв'})`;
-      return `сьогодні о ${t}`;
+      return `якнайшвидше (замовлено о ${hhmm(n)})`;
     }
-    return `${mode === 'after' ? 'завтра' : 'сьогодні'} о ${t}`;
+    const day = $('#od-day').selectedOptions[0];
+    return `${day ? day.dataset.text : ''} о ${$('#od-time').value}`;
   }
 
   /* ---------- перевірка й відправка ---------- */
   function validate() {
     if (!Object.keys(cart).length) return ['Кошик порожній — додайте страви з меню.'];
     if (getMode() === 'delivery' && $('#od-addr').value.trim().length < 5) return ['Вкажіть адресу доставки.', '#od-addr'];
-    if (needTime()) {
+    if (needPick()) {
       const m = toMin($('#od-time').value);
-      if (m == null) return ['Вкажіть час, коли заберете замовлення.', '#od-time'];
-      if (m < shop.open || m > shop.close) return [`Ми працюємо з ${hhmm(shop.open)} до ${hhmm(shop.close)} — оберіть час у цих межах.`, '#od-time'];
-      if (mode === 'open' && m < nowMin()) return ['Цей час уже минув — оберіть пізніший.', '#od-time'];
+      if (m == null) return [getMode() === 'delivery' ? 'Оберіть час доставки.' : 'Оберіть час, коли заберете замовлення.', '#od-time'];
+      const day = $('#od-day').selectedOptions[0];
+      if (day && day.dataset.i === '0' && m < nowMin() + lead()) { // форма довго була відкрита — час уже не встигаємо
+        buildDays();
+        return ['На цей час уже не встигнемо приготувати — оберіть пізніший.', '#od-time'];
+      }
     }
     if ($('#od-name').value.trim().length < 2) return ["Вкажіть, як до вас звертатися.", '#od-name'];
     const pc = phoneCheck($('#od-phone').value);
@@ -314,6 +357,7 @@
       mode: getMode(),
       address: getMode() === 'delivery' ? $('#od-addr').value.trim() : '',
       delivery_price: fee(),
+      vacuum: !$('#od-vac-wrap').hidden && $('#od-vac').checked,
       when: whenText(),
       name: $('#od-name').value.trim(),
       phone: $('#od-phone').value.trim(),
@@ -406,6 +450,7 @@
     renderBar();
     $('#od-comment').value = '';
     $('#od-time').value = '';
+    $('#od-vac').checked = false;
     $('#od-chips input[value="asap"]').checked = true;
     $('#od-num').textContent = '#' + id;
     $('#od-preview-wrap').hidden = !DEMO;
@@ -428,10 +473,12 @@
       if (x.price) { const s = Math.round(x.qty * x.price); sum += s; L.push(`+ ${x.title} — ${x.qty} шт = ${money(s)} грн`); }
       else L.push(`+ ${x.title} — ${x.qty} шт`);
     });
+    if (d.vacuum) L.push('📦 У вакуумній упаковці — оплачується окремо');
     L.push('');
     if (isDel) L.push(`📍 Адреса: ${d.address}`);
-    if (sum && d.delivery_price) L.push(`💰 Орієнтовно: ${money(sum + d.delivery_price)} грн (замовлення ${money(sum)} + доставка ${money(d.delivery_price)})`);
-    else if (sum) L.push(`💰 Орієнтовно: ${money(sum)} грн`);
+    const vac = d.vacuum ? ' + вакуумна упаковка' : '';
+    if (sum && d.delivery_price) L.push(`💰 Орієнтовно: ${money(sum + d.delivery_price)} грн (замовлення ${money(sum)} + доставка ${money(d.delivery_price)})${vac}`);
+    else if (sum) L.push(`💰 Орієнтовно: ${money(sum)} грн${vac}`);
     L.push(`⏰ ${isDel ? 'Доставити' : 'Забере'}: ${d.when}`, `👤 ${d.name}`, `📞 ${d.phone}`);
     if (d.comment) L.push(`💬 ${d.comment}`);
     return L.join('\n');
@@ -488,10 +535,11 @@
       if (getMode() === 'delivery' && !$('#od-addr').value) $('#od-addr').focus();
     });
     $('#od-chips').addEventListener('change', () => {
-      const t = $('#od-time');
-      t.hidden = choice() !== 'time';
-      if (!t.hidden) t.focus();
+      const p = $('#od-pick');
+      p.hidden = !needPick();
+      if (!p.hidden) $('#od-day').focus();
     });
+    $('#od-day').addEventListener('change', buildTimes);
     wirePhone();
     // помилка внизу зникає, щойно людина почала виправляти поле, про яке вона
     form.addEventListener('input', (e) => {
