@@ -67,7 +67,7 @@
   .row{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
   .row:first-child{padding-top:0}
   .row-f{flex:1;min-width:0;display:grid;gap:8px 10px;grid-template-columns:1fr}
-  .rows-services .row-f{grid-template-columns:1fr 220px}
+  .rows-services .row-f{grid-template-columns:1fr 290px}
   .rows-hours .row-f{grid-template-columns:1fr 1fr}
   .row .field,.row .check{margin:0}
   .row .field > label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -75,7 +75,14 @@
   .ic{width:40px;height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:16px;color:var(--soft);padding:0}
   .ic:disabled{opacity:.35;cursor:default}
   .ic.del{color:var(--err)}
-  .price-in{display:grid;grid-template-columns:1fr 108px;gap:6px}
+  .price-in{display:grid;grid-template-columns:minmax(60px,1fr) minmax(120px,1.6fr);gap:6px}
+  .price-in select{padding-left:10px;padding-right:22px;text-overflow:clip}
+  .price-in input{padding-left:9px;padding-right:9px}
+  .pc-w{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;font-size:14.5px;color:var(--soft)}
+  .pc-w label{display:inline;margin:0;font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .pc-w input{width:86px;flex:none;color:var(--ink)}
+  .pc-w output{flex-basis:100%;font-weight:700;color:var(--acc-2)}
+  .pc-w output:empty{display:none}
   .rows-extras .row-f{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
   .hint-list{margin:0 0 14px;padding-left:18px;color:var(--soft);font-size:14px}
   .hint-list li{margin:3px 0}
@@ -102,6 +109,13 @@
   #status.warn{color:var(--warn);font-weight:600}
   #status.ok{color:var(--ok);font-weight:600;background:none}
 
+  @media(max-width:400px){
+    .row{gap:8px}
+    .ph-cell,.ph-add,.ph-img{width:52px;height:52px}
+    .price-in{grid-template-columns:56px minmax(0,1fr)}
+    .price-in select{font-size:15px}
+  }
+  @media(max-width:340px){.price-in{grid-template-columns:1fr}}
   @media(max-width:600px){
     .rows-services .row-f,.rows-extras .row-f,.rows-hours .row-f{grid-template-columns:1fr}
     .rows-services .row-t,.rows-hours .row-t{flex-direction:column}
@@ -177,7 +191,8 @@
     { key: 'services', title: 'Меню і ціни', list: true, photo: true, add: 'Додати страву', item: { title: '', text: '', price: '' },
       hint: [
         '«за кг» — клієнт обирає вагу (крок 0,5 кг).',
-        '«за шт» — клієнт обирає кількість штук, а у формі замовлення бачить: «Ціна орієнтовна — точну назвемо після зважування».',
+        '«штуками» — ребро, рулька тощо: вкажіть ціну за кг і скільки приблизно важить 1 шт. Клієнт обирає штуки й бачить орієнтовну ціну (650 грн/кг × 300 г ≈ 195 грн за 1 шт) з позначкою, що точну назвете після зважування.',
+        '«за шт» — точна ціна за штуку (банка соусу, порція).',
         '«без ціни» — ціну уточните по телефону.',
         'Фото страви — кнопка «+ фото» ліворуч від назви.',
       ],
@@ -331,12 +346,27 @@
     if (s && !m) { // нестандартний запис — показуємо як є, щоб нічого не загубити
       return `<div class="field"><label for="${id}">Ціна</label><input id="${id}" data-path="${path}" value="${esc(s)}" autocomplete="off"><small>Формат: 650 грн/кг або 400 грн/шт</small></div>`;
     }
-    const unit = m ? m[2].toLowerCase() : '';
-    const opts = [['кг', 'за кг'], ['шт', 'за шт'], ['', 'без ціни']]
-      .map(([v, t]) => `<option value="${v}"${v === unit ? ' selected' : ''}>${t}</option>`).join('');
+    const g = at(pieceOf(path));
+    const pcs = !!m && m[2].toLowerCase() === 'кг' && g !== undefined; // штуками, ціна за кг
+    const mode = !m ? '' : pcs ? 'pcs' : m[2].toLowerCase();
+    const opts = [['кг', 'за кг'], ['pcs', 'штуками'], ['шт', 'за шт'], ['', 'без ціни']]
+      .map(([v, t]) => `<option value="${v}"${v === mode ? ' selected' : ''}>${t}</option>`).join('');
     return `<div class="field" data-price="${path}"><label for="${id}">Ціна, грн</label><div class="price-in">` +
-      `<input id="${id}" data-pn inputmode="decimal" value="${m ? esc(m[1]) : ''}" placeholder="—"${unit ? '' : ' disabled'} autocomplete="off">` +
-      `<select data-pu aria-label="Ціна за">${opts}</select></div></div>`;
+      `<input id="${id}" data-pn inputmode="decimal" value="${m ? esc(m[1]) : ''}" placeholder="—"${mode ? '' : ' disabled'} autocomplete="off" aria-label="Ціна, грн">` +
+      `<select data-pu aria-label="Як продаємо">${opts}</select></div>` +
+      `<div class="pc-w"${pcs ? '' : ' hidden'}><label for="${id}_g">1 шт ≈</label>` +
+      `<input id="${id}_g" data-pg inputmode="numeric" value="${pcs && g ? esc(g) : ''}" placeholder="300" autocomplete="off"><span>г</span>` +
+      `<output data-pv>${pcs ? piecePrice(m[1], g) : ''}</output></div></div>`;
+  }
+  const pieceOf = (pricePath) => pricePath.replace(/\.price$/, '.piece_g');
+  const piecePrice = (kgPrice, g) => {
+    const k = parseFloat(String(kgPrice || '').replace(',', '.'));
+    return k > 0 && +g > 0 ? `≈ ${Math.round((k * g) / 1000)} грн за 1 шт (${String(kgPrice).replace('.', ',')} грн/кг × ${+g} г)` : '';
+  };
+  function drop(path) {
+    const ks = path.split('.');
+    const o = at(ks.slice(0, -1).join('.'));
+    if (o && typeof o === 'object') delete o[ks[ks.length - 1]];
   }
 
   function field(path, f, val) {
@@ -397,11 +427,22 @@
   function priceUpdate(box) {
     const n = $('[data-pn]', box);
     const u = $('[data-pu]', box);
-    n.disabled = !u.value;
-    if (!u.value) n.value = '';
+    const w = $('[data-pg]', box);
+    const mode = u.value; // 'кг' | 'pcs' (штуками, ціна за кг) | 'шт' | ''
+    n.disabled = !mode;
+    if (!mode) n.value = '';
     const v = n.value.replace(/[^\d.,]/g, '').replace(',', '.');
     if (v !== n.value) n.value = v;
-    put(box.dataset.price, u.value && v ? `${v} грн/${u.value}` : '');
+    put(box.dataset.price, mode && v ? `${v} грн/${mode === 'pcs' ? 'кг' : mode}` : '');
+    $('.pc-w', box).hidden = mode !== 'pcs';
+    if (mode === 'pcs') {
+      const g = w.value.replace(/\D/g, '').slice(0, 4);
+      if (g !== w.value) w.value = g;
+      put(pieceOf(box.dataset.price), g ? +g : '');
+    } else {
+      drop(pieceOf(box.dataset.price));
+    }
+    $('[data-pv]', box).textContent = mode === 'pcs' ? piecePrice(v, w.value) : '';
   }
 
   function onEdit(e) {
@@ -409,7 +450,10 @@
     const box = t.closest('[data-price]');
     if (box) {
       priceUpdate(box);
-      if (e.type === 'change' && t.matches('[data-pu]') && t.value) $('[data-pn]', box).focus();
+      if (e.type === 'change' && t.matches('[data-pu]') && t.value) {
+        const n = $('[data-pn]', box);
+        (t.value === 'pcs' && n.value ? $('[data-pg]', box) : n).focus();
+      }
     } else if (t.dataset && t.dataset.path) {
       let v = t.type === 'checkbox' ? t.checked : t.value;
       if (t.hasAttribute('data-num')) {
@@ -630,6 +674,11 @@
     const sv = Array.isArray(state.services) ? state.services : [];
     for (let i = 0; i < sv.length; i++) {
       if (!String((sv[i] && sv[i].title) || '').trim()) return [`У меню є страва без назви (рядок ${i + 1}). Впишіть назву або видаліть рядок.`, 'services', `[data-path="services.${i}.title"]`];
+      if (sv[i] && 'piece_g' in sv[i]) { // штуками, ціна за кг
+        const name = `«${String(sv[i].title).trim()}»`;
+        if (!/грн\s*\/\s*кг/i.test(String(sv[i].price || ''))) return [`Вкажіть ціну за кг для ${name}.`, 'services', `[data-price="services.${i}.price"] [data-pn]`];
+        if (!(+sv[i].piece_g > 0)) return [`Вкажіть, скільки приблизно важить 1 шт: ${name}.`, 'services', `[data-price="services.${i}.price"] [data-pg]`];
+      }
     }
     if (!String(at('business.name') || '').trim()) return ['Вкажіть назву закладу.', 'business', '[data-path="business.name"]'];
     if (!String(at('contacts.phone') || '').replace(/\D/g, '')) return ['Вкажіть телефон для дзвінка.', 'contacts', '[data-path="contacts.phone"]'];

@@ -1,7 +1,8 @@
 /* order.js — онлайн-замовлення BBQ Renamax.
  * «+» у меню → кошик → форма → POST на релей (Cloudflare Worker, папка worker/) → Telegram власнику.
  * Налаштування: content.json → "order": { enabled, days_ahead, endpoint, note, step_kg }, "delivery", "vacuum",
- * "extras" (додатки з варіантами — лише у формі). Одиниця страви (кг/шт) — з ціни в меню, її задають в адмінці.
+ * "extras" (додатки з варіантами — лише у формі). Одиниця страви (кг/шт) — з ціни в меню, її задають в адмінці;
+ * страва штуками з ціною за кг ("price": "650 грн/кг", "piece_g": 300) — ціна за штуку орієнтовна (≈195 грн).
  * Працює, коли enabled = true і задано endpoint. Тест без відправки: відкрийте сайт з ?demo в адресі. */
 (() => {
   'use strict';
@@ -30,6 +31,7 @@
   const grn = (t) => { const m = normNum(t).match(/(\d+(?:[.,]\d+)?)\s*грн/i); return m ? toNum(m[1]) : 0; };
   const priceOf = (t) => { if (grn(t)) return grn(t); const m = normNum(t).match(/\d+(?:[.,]\d+)?/); return m ? toNum(m[0]) : 0; };
   const unitOf = (t) => (/шт|порц/i.test(t || '') ? 'шт' : 'кг');
+  const kgText = (g) => String(+(g / 1000).toFixed(2)).replace('.', ',') + '\u00a0' + 'кг';
 
   /* ---------- час за Києвом ---------- */
   const TZ = (() => { try { new Intl.DateTimeFormat('en', { timeZone: 'Europe/Kyiv' }); return 'Europe/Kyiv'; } catch (e) { return 'Europe/Kiev'; } })();
@@ -54,7 +56,7 @@
   const getMode = () => (deliveryOn() && ($('#od-mode input[name="mode"]:checked') || {}).value === 'delivery' ? 'delivery' : 'pickup');
   const fee = () => (getMode() === 'delivery' ? deliveryPrice() : 0);
   const saved = ls.get(KEY_CART) || {};
-  let cart = saved.items && typeof saved.items === 'object' ? saved.items : {};      // назва → { qty, unit, price }
+  let cart = saved.items && typeof saved.items === 'object' ? saved.items : {};      // назва → { qty, unit, price, kg, g }
   let extras = saved.extras && typeof saved.extras === 'object' ? saved.extras : {}; // «Соус гострий» → кількість
   let notes = saved.notes && typeof saved.notes === 'object' ? saved.notes : {};    // «Соус інший» → уточнення
   const save = () => ls.set(KEY_CART, { items: cart, extras, notes });
@@ -64,10 +66,17 @@
     Object.entries(extras).reduce((s, [t, q]) => s + grn(t) * q, 0);
 
   const menuRows = () => $$('#menu [data-list="services"] .dish');
+  // ціна з content.json (запасний варіант — текст у меню); штучна страва з ціною за кг: price — орієнтовно за 1 шт
   const rowInfo = (row) => {
-    const p = ($('.price', row) || {}).textContent || '';
-    return { title: (($('h3', row) || {}).textContent || '').trim(), price: priceOf(p), unit: unitOf(p) };
+    const title = (($('h3', row) || {}).textContent || '').trim();
+    const s = ((C && Array.isArray(C.services)) ? C.services : []).find((x) => x && String(x.title || '').trim() === title);
+    const p = s ? String(s.price || '') : (($('.price', row) || {}).textContent || '');
+    const g = s ? +s.piece_g || 0 : 0;
+    const kg = /грн\s*\/\s*кг/i.test(p) ? grn(p) : 0;
+    if (g > 0 && kg > 0) return { title, unit: 'шт', price: (kg * g) / 1000, kg, g };
+    return { title, price: priceOf(p), unit: unitOf(p), kg: 0, g: 0 };
   };
+  const byWeight = (it) => it.unit === 'шт' && it.g > 0 && it.kg > 0; // штуками, а ціна за кг — зважуємо при видачі
   // додатки — лише у формі: content.json → extras: [{ title, options: ["лагідний", "гострий", "інший"] }]
   const extraDefs = () => ((C && Array.isArray(C.extras)) ? C.extras : [])
     .filter((x) => x && String(x.title || '').trim())
@@ -122,9 +131,12 @@
     $('#od-items').innerHTML = titles.length
       ? titles.map((t) => {
           const it = cart[t];
-          const sub = it.price ? `${money(it.price)} грн/${it.unit} · ≈ ${money(it.price * it.qty)} грн` : 'ціну уточнимо';
-          // «за шт» (рулька, курка…) — штуки різні за вагою, тож ціна орієнтовна
-          const note = it.unit === 'шт' && it.price ? '<small class="od-w">Ціна орієнтовна — точну назвемо після зважування</small>' : '';
+          const w = byWeight(it);
+          const sub = !it.price ? 'ціну уточнимо'
+            : w ? `1 шт ≈ ${it.g} г · ${money(it.kg)} грн/кг · ≈ ${money(it.price * it.qty)} грн`
+            : `${money(it.price)} грн/${it.unit} · ${it.unit === 'кг' ? '≈ ' : ''}${money(it.price * it.qty)} грн`;
+          // штуками за вагою (ребро, рулька…) — штуки різні, тож ціна орієнтовна
+          const note = w ? '<small class="od-w">Ціна орієнтовна — точну назвемо після зважування</small>' : '';
           return `<li><div class="od-it"><b>${esc(t)}</b><small>${sub}</small>${note}</div>${control('item', t, it.qty, qtyText(it.qty, it.unit))}</li>`;
         }).join('')
       : '<li class="od-empty">Кошик порожній — <a href="#menu" data-close>оберіть страви в меню</a>.</li>';
@@ -169,7 +181,7 @@
       const row = menuRows().find((r) => rowInfo(r).title === title);
       if (!row || d < 0) return;
       const i = rowInfo(row);
-      it = { qty: 0, unit: i.unit, price: i.price };
+      it = { qty: 0, unit: i.unit, price: i.price, kg: i.kg, g: i.g };
     }
     it.qty = Math.min(100, Math.max(0, Math.round((it.qty + d * step(it.unit)) * 100) / 100));
     if (it.qty > 0) cart[title] = it; else delete cart[title];
@@ -381,7 +393,9 @@
 
   function payload() {
     return {
-      items: Object.entries(cart).map(([title, it]) => ({ title, qty: it.qty, unit: it.unit, price: it.price || 0 })),
+      items: Object.entries(cart).map(([title, it]) => ({
+        title, qty: it.qty, unit: it.unit, price: it.price || 0, ...(byWeight(it) ? { piece_g: it.g, kg_price: it.kg } : {}),
+      })),
       extras: Object.entries(extras).map(([key, qty]) => {
         const n = String(notes[key] || '').trim();
         return { title: (n ? `${key}: ${n}` : key).slice(0, 80), qty, price: grn(key) };
@@ -503,7 +517,10 @@
     const L = [`🔥 Нове замовлення #${id} — ${isDel ? '🚚 доставка' : '🚶 самовивіз'}`, ''];
     let sum = 0;
     d.items.forEach((it) => {
-      if (it.price) { const s = Math.round(it.qty * it.price); sum += s; L.push(`• ${it.title} — ${qtyText(it.qty, it.unit)} × ${money(it.price)} = ${money(s)} грн`); }
+      if (it.price && it.piece_g && it.kg_price) {
+        const s = Math.round((it.qty * it.kg_price * it.piece_g) / 1000); sum += s;
+        L.push(`• ${it.title} — ${qtyText(it.qty, it.unit)} ≈ ${kgText(it.qty * it.piece_g)} × ${money(it.kg_price)} = ≈ ${money(s)} грн`);
+      } else if (it.price) { const s = Math.round(it.qty * it.price); sum += s; L.push(`• ${it.title} — ${qtyText(it.qty, it.unit)} × ${money(it.price)} = ${money(s)} грн`); }
       else L.push(`• ${it.title} — ${qtyText(it.qty, it.unit)}`);
     });
     d.extras.forEach((x) => {
@@ -615,8 +632,9 @@
     menuRows().forEach((r) => { const i = rowInfo(r); live[i.title] = i; });
     Object.keys(cart).forEach((t) => {
       const it = cart[t];
-      if (!live[t] || !(it && it.qty > 0)) delete cart[t];
-      else { it.price = live[t].price; it.unit = live[t].unit; }
+      if (!live[t] || !(it && it.qty > 0)) { delete cart[t]; return; }
+      Object.assign(it, { price: live[t].price, unit: live[t].unit, kg: live[t].kg, g: live[t].g });
+      if (it.unit === 'шт') it.qty = Math.min(100, Math.max(1, Math.round(it.qty)));
     });
     const ex = new Set(extraKeys());
     Object.keys(extras).forEach((t) => { if (!ex.has(t) || !(extras[t] > 0)) delete extras[t]; });

@@ -81,12 +81,18 @@ function clean(d) {
   if (digits.length < 9 || digits.length > 15) return { error: 'phone' };
 
   const items = arr(d.items, 40)
-    .map((it) => ({
-      title: str(it?.title, 80),
-      qty: num(it?.qty, 0, 100),
-      unit: it?.unit === 'шт' ? 'шт' : 'кг',
-      price: num(it?.price, 0, 100000),
-    }))
+    .map((it) => {
+      const unit = it?.unit === 'шт' ? 'шт' : 'кг';
+      const pieceG = unit === 'шт' ? num(it?.piece_g, 0, 5000) : 0; // штуками з ціною за кг: вага 1 шт, г
+      return {
+        title: str(it?.title, 80),
+        qty: num(it?.qty, 0, 100),
+        unit,
+        price: num(it?.price, 0, 100000),
+        pieceG,
+        kgPrice: pieceG ? num(it?.kg_price, 0, 100000) : 0,
+      };
+    })
     .filter((it) => it.title && it.qty > 0);
   if (!items.length) return { error: 'items' };
 
@@ -135,7 +141,12 @@ function format(o, id) {
   let unpriced = false;
   for (const it of o.items) {
     const q = qty(it.qty, it.unit);
-    if (it.price > 0) {
+    if (it.pieceG > 0 && it.kgPrice > 0) {
+      // штуками, ціна за кг: орієнтовна вага й сума, точну — після зважування
+      const line = Math.round((it.qty * it.pieceG * it.kgPrice) / 1000);
+      sum += line;
+      L.push(`• ${esc(it.title)} — ${q} ≈ ${kgs(it.qty * it.pieceG)} × ${money(it.kgPrice)} = <b>≈ ${money(line)} грн</b>`);
+    } else if (it.price > 0) {
       const line = Math.round(it.qty * it.price);
       sum += line;
       L.push(`• ${esc(it.title)} — ${q} × ${money(it.price)} = <b>${money(line)} грн</b>`);
@@ -175,6 +186,7 @@ function format(o, id) {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const money = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
 const qty = (q, u) => String(+q.toFixed(2)).replace('.', ',') + '\u00a0' + u;
+const kgs = (g) => String(+(g / 1000).toFixed(2)).replace('.', ',') + '\u00a0кг';
 
 /* ---------- замовлення: Telegram ---------- */
 
@@ -291,6 +303,8 @@ function checkContent(c) {
   if (!Array.isArray(c.hours)) return 'hours';
   for (const [i, s] of c.services.entries()) {
     if (!isObj(s) || typeof s.title !== 'string' || !s.title.trim()) return `services.${i}.title`;
+    // штучна страва з ціною за кг: вага 1 шт у грамах
+    if (s.piece_g !== undefined && !(typeof s.piece_g === 'number' && s.piece_g > 0 && s.piece_g <= 5000)) return `services.${i}.piece_g`;
     // фото — лише свій файл з img/ або https-адреса
     if (s.img !== undefined && s.img !== '' && !(typeof s.img === 'string' && s.img.length <= 300 &&
       (/^img\/[\w\-/]+\.(jpe?g|png|webp)$/i.test(s.img) || /^https:\/\/[^\s"'<>]+$/i.test(s.img)))) return `services.${i}.img`;

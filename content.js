@@ -40,6 +40,20 @@
         if (u) el.setAttribute('src', u);
       });
 
+      // штучні страви з ціною за кг ("price": "650 грн/кг", "piece_g": 300): у меню — орієнтовна ціна за штуку
+      (Array.isArray(c.services) ? c.services : []).forEach(s => {
+        if (!s || typeof s !== 'object') return;
+        const price = String(s.price || '').trim();
+        const g = +s.piece_g;
+        const m = /(\d+(?:[.,]\d+)?)\s*грн\s*\/\s*кг/i.exec(price.replace(/(\d)\s+(?=\d)/g, '$1'));
+        s.price_show = price;
+        s.piece_note = '';
+        if (g > 0 && m) {
+          s.price_show = `≈${Math.round(parseFloat(m[1].replace(',', '.')) * g / 1000)} грн/шт`;
+          s.piece_note = `1 шт ≈ ${g} г · ${price}`;
+        }
+      });
+
       // списки: порожній масив у content.json — порожній блок (обгортку ховає data-show="<list>.0.title")
       // у шаблоні: data-item-if="img" — елемент лише коли поле заповнене; data-item-src="img" — src з поля
       document.querySelectorAll('[data-list]').forEach(box => {
