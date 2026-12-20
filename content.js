@@ -50,7 +50,7 @@
         s.piece_note = '';
         if (g > 0 && m) {
           s.price_show = `≈${Math.round(parseFloat(m[1].replace(',', '.')) * g / 1000)} грн/шт`;
-          s.piece_note = `1 шт ≈ ${g} г · ${price}`;
+          s.piece_note = `1 шт ≈ ${g} г`;
         }
       });
 
