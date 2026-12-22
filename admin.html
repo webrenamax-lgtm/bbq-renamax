@@ -80,8 +80,9 @@
   .price-in input{padding-left:9px;padding-right:9px}
   .pc-w{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;font-size:14.5px;color:var(--soft)}
   .pc-w label{display:inline;margin:0;font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap}
-  .pc-w input{width:86px;flex:none;color:var(--ink)}
-  .pc-w output{flex-basis:100%;font-weight:700;color:var(--acc-2)}
+  .pc-w input{width:80px;flex:none;color:var(--ink)}
+  .pc-w select{width:auto;flex:none;padding-left:10px;padding-right:24px;color:var(--ink)}
+  .pc-w output{flex-basis:100%;font-weight:600;font-size:13.5px;color:var(--acc-2)}
   .pc-w output:empty{display:none}
   .rows-extras .row-f{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
   .hint-list{margin:0 0 14px;padding-left:18px;color:var(--soft);font-size:14px}
@@ -191,7 +192,7 @@
     { key: 'services', title: 'Меню і ціни', list: true, photo: true, add: 'Додати страву', item: { title: '', text: '', price: '' },
       hint: [
         '«за кг» — клієнт обирає вагу (крок 0,5 кг).',
-        '«штуками» — ребро, рулька тощо: вкажіть ціну за кг і скільки приблизно важить 1 шт. Клієнт обирає штуки й бачить орієнтовну ціну (650 грн/кг × 300 г ≈ 195 грн за 1 шт) з позначкою, що точну назвете після зважування.',
+        '«за кг» + «1 шт ≈ …» — якщо вказати, скільки приблизно важить 1 шт (ребро ≈ 1,5 кг), у меню під ціною буде «1 шт ≈ 1,5 кг». Клієнт замовляє штуками й бачить орієнтовну ціну з позначкою, що точну назвете після зважування. Порожнє поле — звичайне замовлення на вагу.',
         '«за шт» — точна ціна за штуку (банка соусу, порція).',
         '«без ціни» — ціну уточните по телефону.',
         'Фото страви — кнопка «+ фото» ліворуч від назви.',
@@ -346,22 +347,30 @@
     if (s && !m) { // нестандартний запис — показуємо як є, щоб нічого не загубити
       return `<div class="field"><label for="${id}">Ціна</label><input id="${id}" data-path="${path}" value="${esc(s)}" autocomplete="off"><small>Формат: 650 грн/кг або 400 грн/шт</small></div>`;
     }
-    const g = at(pieceOf(path));
-    const pcs = !!m && m[2].toLowerCase() === 'кг' && g !== undefined; // штуками, ціна за кг
-    const mode = !m ? '' : pcs ? 'pcs' : m[2].toLowerCase();
-    const opts = [['кг', 'за кг'], ['pcs', 'штуками'], ['шт', 'за шт'], ['', 'без ціни']]
+    const mode = m ? m[2].toLowerCase() : '';
+    const g = mode === 'кг' ? +at(pieceOf(path)) || 0 : 0; // вага 1 шт, г — лише для «за кг»
+    const inKg = g >= 1000;
+    const wv = g ? String(inKg ? +(g / 1000).toFixed(3) : g).replace('.', ',') : '';
+    const opts = [['кг', 'за кг'], ['шт', 'за шт'], ['', 'без ціни']]
       .map(([v, t]) => `<option value="${v}"${v === mode ? ' selected' : ''}>${t}</option>`).join('');
     return `<div class="field" data-price="${path}"><label for="${id}">Ціна, грн</label><div class="price-in">` +
       `<input id="${id}" data-pn inputmode="decimal" value="${m ? esc(m[1]) : ''}" placeholder="—"${mode ? '' : ' disabled'} autocomplete="off" aria-label="Ціна, грн">` +
-      `<select data-pu aria-label="Як продаємо">${opts}</select></div>` +
-      `<div class="pc-w"${pcs ? '' : ' hidden'}><label for="${id}_g">1 шт ≈</label>` +
-      `<input id="${id}_g" data-pg inputmode="numeric" value="${pcs && g ? esc(g) : ''}" placeholder="300" autocomplete="off"><span>г</span>` +
-      `<output data-pv>${pcs ? piecePrice(m[1], g) : ''}</output></div></div>`;
+      `<select data-pu aria-label="Ціна за">${opts}</select></div>` +
+      `<div class="pc-w"${mode === 'кг' ? '' : ' hidden'}><label for="${id}_g">1 шт ≈</label>` +
+      `<input id="${id}_g" data-pg inputmode="decimal" value="${esc(wv)}" placeholder="вага" autocomplete="off">` +
+      `<select data-pgu aria-label="Одиниця ваги"><option value="г"${inKg ? '' : ' selected'}>г</option><option value="кг"${inKg ? ' selected' : ''}>кг</option></select>` +
+      `<output data-pv>${g ? piecePrice(m[1], g) : ''}</output></div></div>`;
   }
   const pieceOf = (pricePath) => pricePath.replace(/\.price$/, '.piece_g');
+  const wtText = (g) => (g < 1000 ? `${g} г` : `${String(+(g / 1000).toFixed(3)).replace('.', ',')} кг`);
   const piecePrice = (kgPrice, g) => {
     const k = parseFloat(String(kgPrice || '').replace(',', '.'));
-    return k > 0 && +g > 0 ? `≈ ${Math.round((k * g) / 1000)} грн за 1 шт (${String(kgPrice).replace('.', ',')} грн/кг × ${+g} г)` : '';
+    return k > 0 && g > 0 ? `У меню: «1 шт ≈ ${wtText(g)}». Клієнт замовляє штуками: ≈ ${Math.round((k * g) / 1000)} грн за 1 шт` : '';
+  };
+  // вага з поля: «1,5» + кг → 1500 г; «300» + г → 300 г
+  const gramsOf = (box) => {
+    const v = parseFloat(String($('[data-pg]', box).value || '').replace(',', '.'));
+    return v > 0 ? Math.round($('[data-pgu]', box).value === 'кг' ? v * 1000 : v) : 0;
   };
   function drop(path) {
     const ks = path.split('.');
@@ -428,21 +437,18 @@
     const n = $('[data-pn]', box);
     const u = $('[data-pu]', box);
     const w = $('[data-pg]', box);
-    const mode = u.value; // 'кг' | 'pcs' (штуками, ціна за кг) | 'шт' | ''
+    const mode = u.value; // 'кг' | 'шт' | ''
     n.disabled = !mode;
     if (!mode) n.value = '';
     const v = n.value.replace(/[^\d.,]/g, '').replace(',', '.');
     if (v !== n.value) n.value = v;
-    put(box.dataset.price, mode && v ? `${v} грн/${mode === 'pcs' ? 'кг' : mode}` : '');
-    $('.pc-w', box).hidden = mode !== 'pcs';
-    if (mode === 'pcs') {
-      const g = w.value.replace(/\D/g, '').slice(0, 4);
-      if (g !== w.value) w.value = g;
-      put(pieceOf(box.dataset.price), g ? +g : '');
-    } else {
-      drop(pieceOf(box.dataset.price));
-    }
-    $('[data-pv]', box).textContent = mode === 'pcs' ? piecePrice(v, w.value) : '';
+    put(box.dataset.price, mode && v ? `${v} грн/${mode}` : '');
+    $('.pc-w', box).hidden = mode !== 'кг';
+    const wv = w.value.replace(/[^\d.,]/g, '');
+    if (wv !== w.value) w.value = wv;
+    const g = mode === 'кг' ? gramsOf(box) : 0;
+    if (g) put(pieceOf(box.dataset.price), g); else drop(pieceOf(box.dataset.price)); // порожньо — звичайна страва на вагу
+    $('[data-pv]', box).textContent = g ? piecePrice(v, g) : '';
   }
 
   function onEdit(e) {
@@ -450,10 +456,7 @@
     const box = t.closest('[data-price]');
     if (box) {
       priceUpdate(box);
-      if (e.type === 'change' && t.matches('[data-pu]') && t.value) {
-        const n = $('[data-pn]', box);
-        (t.value === 'pcs' && n.value ? $('[data-pg]', box) : n).focus();
-      }
+      if (e.type === 'change' && t.matches('[data-pu]') && t.value) $('[data-pn]', box).focus();
     } else if (t.dataset && t.dataset.path) {
       let v = t.type === 'checkbox' ? t.checked : t.value;
       if (t.hasAttribute('data-num')) {
@@ -674,10 +677,8 @@
     const sv = Array.isArray(state.services) ? state.services : [];
     for (let i = 0; i < sv.length; i++) {
       if (!String((sv[i] && sv[i].title) || '').trim()) return [`У меню є страва без назви (рядок ${i + 1}). Впишіть назву або видаліть рядок.`, 'services', `[data-path="services.${i}.title"]`];
-      if (sv[i] && 'piece_g' in sv[i]) { // штуками, ціна за кг
-        const name = `«${String(sv[i].title).trim()}»`;
-        if (!/грн\s*\/\s*кг/i.test(String(sv[i].price || ''))) return [`Вкажіть ціну за кг для ${name}.`, 'services', `[data-price="services.${i}.price"] [data-pn]`];
-        if (!(+sv[i].piece_g > 0)) return [`Вкажіть, скільки приблизно важить 1 шт: ${name}.`, 'services', `[data-price="services.${i}.price"] [data-pg]`];
+      if (sv[i] && 'piece_g' in sv[i] && !(sv[i].piece_g > 0 && sv[i].piece_g <= 5000)) { // вага 1 шт
+        return [`Вага 1 шт має бути до 5 кг: «${String(sv[i].title).trim()}». Перевірте, чи правильно обрано г або кг.`, 'services', `[data-price="services.${i}.price"] [data-pg]`];
       }
     }
     if (!String(at('business.name') || '').trim()) return ['Вкажіть назву закладу.', 'business', '[data-path="business.name"]'];

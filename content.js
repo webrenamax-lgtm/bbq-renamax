@@ -40,18 +40,14 @@
         if (u) el.setAttribute('src', u);
       });
 
-      // штучні страви з ціною за кг ("price": "650 грн/кг", "piece_g": 300): у меню — орієнтовна ціна за штуку
+      // ціна за кг + вага 1 шт ("price": "650 грн/кг", "piece_g": 1500): під ціною — «1 шт ≈ 1,5 кг»
+      const wt = (g) => (g < 1000 ? `${Math.round(g)} г` : `${String(+(g / 1000).toFixed(3)).replace('.', ',')} кг`);
       (Array.isArray(c.services) ? c.services : []).forEach(s => {
         if (!s || typeof s !== 'object') return;
         const price = String(s.price || '').trim();
         const g = +s.piece_g;
-        const m = /(\d+(?:[.,]\d+)?)\s*грн\s*\/\s*кг/i.exec(price.replace(/(\d)\s+(?=\d)/g, '$1'));
         s.price_show = price;
-        s.piece_note = '';
-        if (g > 0 && m) {
-          s.price_show = `≈${Math.round(parseFloat(m[1].replace(',', '.')) * g / 1000)} грн/шт`;
-          s.piece_note = `1 шт ≈ ${g} г`;
-        }
+        s.piece_note = g > 0 && /грн\s*\/\s*кг/i.test(price) ? `1 шт ≈ ${wt(g)}` : '';
       });
 
       // списки: порожній масив у content.json — порожній блок (обгортку ховає data-show="<list>.0.title")

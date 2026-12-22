@@ -2,7 +2,7 @@
  * «+» у меню → кошик → форма → POST на релей (Cloudflare Worker, папка worker/) → Telegram власнику.
  * Налаштування: content.json → "order": { enabled, days_ahead, endpoint, note, step_kg }, "delivery", "vacuum",
  * "extras" (додатки з варіантами — лише у формі). Одиниця страви (кг/шт) — з ціни в меню, її задають в адмінці;
- * страва штуками з ціною за кг ("price": "650 грн/кг", "piece_g": 300) — ціна за штуку орієнтовна (≈195 грн).
+ * страва «за кг» з вагою 1 шт ("price": "650 грн/кг", "piece_g": 1500) замовляється штуками, ціна орієнтовна (≈975 грн за 1 шт).
  * Працює, коли enabled = true і задано endpoint. Тест без відправки: відкрийте сайт з ?demo в адресі. */
 (() => {
   'use strict';
@@ -32,6 +32,7 @@
   const priceOf = (t) => { if (grn(t)) return grn(t); const m = normNum(t).match(/\d+(?:[.,]\d+)?/); return m ? toNum(m[0]) : 0; };
   const unitOf = (t) => (/шт|порц/i.test(t || '') ? 'шт' : 'кг');
   const kgText = (g) => String(+(g / 1000).toFixed(2)).replace('.', ',') + '\u00a0' + 'кг';
+  const wt = (g) => (g < 1000 ? `${Math.round(g)}\u00a0г` : kgText(g)); // вага 1 шт: «300 г», «1,5 кг»
 
   /* ---------- час за Києвом ---------- */
   const TZ = (() => { try { new Intl.DateTimeFormat('en', { timeZone: 'Europe/Kyiv' }); return 'Europe/Kyiv'; } catch (e) { return 'Europe/Kiev'; } })();
@@ -133,7 +134,7 @@
           const it = cart[t];
           const w = byWeight(it);
           const sub = !it.price ? 'ціну уточнимо'
-            : w ? `1 шт ≈ ${it.g} г · ${money(it.kg)} грн/кг · ≈ ${money(it.price * it.qty)} грн`
+            : w ? `1 шт ≈ ${wt(it.g)} · ${money(it.kg)} грн/кг · ≈ ${money(it.price * it.qty)} грн`
             : `${money(it.price)} грн/${it.unit} · ${it.unit === 'кг' ? '≈ ' : ''}${money(it.price * it.qty)} грн`;
           // штуками за вагою (ребро, рулька…) — штуки різні, тож ціна орієнтовна
           const note = w ? '<small class="od-w">Ціна орієнтовна — точну назвемо після зважування</small>' : '';
